@@ -18,6 +18,8 @@ export class ApiError extends Error {
   }
 }
 
+const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '').replace(/\/+$/, '');
+
 export async function apiRequest<T>(
   path: string,
   options: RequestInit = {},
@@ -41,7 +43,15 @@ export async function apiRequest<T>(
     headers.set('X-Tenant-ID', String(tenantId));
   }
 
-  const res = await fetch(`/api/v1${path}`, { ...options, headers });
+  const res = await fetch(`${API_BASE}/api/v1${path}`, { ...options, headers });
+  const contentType = res.headers.get('content-type') || '';
+  if (!contentType.includes('application/json')) {
+    throw new ApiError(res.status || 502, {
+      code: 'API_UNREACHABLE',
+      message: `Server API Laravel belum terhubung (${res.status}). Atur VITE_API_BASE_URL di Vercel ke URL backend Laravel publik.`,
+    });
+  }
+
   const json = await res.json().catch(() => ({}));
 
   if (!res.ok) {
