@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DataScienceController;
 use App\Http\Controllers\Api\V1\EmployeeController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
+use App\Http\Controllers\Api\V1\MasterDataController;
 use App\Http\Controllers\Api\V1\OrganizationController;
 use App\Http\Controllers\Api\V1\PayrollFinanceController;
 use Illuminate\Support\Facades\Route;
@@ -31,6 +32,26 @@ Route::prefix('v1')->group(function () {
         Route::get('/requisitions', [OrganizationController::class, 'requisitions'])->middleware('permission:hr.recruitment.view');
         Route::get('/trainings', [OrganizationController::class, 'trainings'])->middleware('permission:hr.training.view');
 
+        // Master Data: Dynamic Menus, Patients, Branches, Departments, Positions, Shifts, Leave Types, Products, Suppliers
+        Route::get('/master-data/menus', [MasterDataController::class, 'menus']);
+        Route::post('/master-data/menus', [MasterDataController::class, 'storeMenu'])->middleware('permission:admin.role.manage');
+        Route::patch('/master-data/menus/{id}', [MasterDataController::class, 'updateMenu'])->middleware('permission:admin.role.manage');
+        Route::delete('/master-data/menus/{id}', [MasterDataController::class, 'destroyMenu'])->middleware('permission:admin.role.manage');
+        Route::get('/master-data/overview', [MasterDataController::class, 'overview'])->middleware('permission:hr.organization.view');
+        Route::post('/master-data/branches', [MasterDataController::class, 'storeBranch'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/branches/{id}', [MasterDataController::class, 'updateBranch'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/departments', [MasterDataController::class, 'storeDepartment'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/departments/{id}', [MasterDataController::class, 'updateDepartment'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/positions/{id}', [MasterDataController::class, 'updatePosition'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/shifts', [MasterDataController::class, 'storeShift'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/shifts/{id}', [MasterDataController::class, 'updateShift'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/leave-types', [MasterDataController::class, 'storeLeaveType'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/leave-types/{id}', [MasterDataController::class, 'updateLeaveType'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/products', [MasterDataController::class, 'storeProduct'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/products/{id}', [MasterDataController::class, 'updateProduct'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/suppliers', [MasterDataController::class, 'storeSupplier'])->middleware('permission:hr.organization.manage');
+        Route::patch('/master-data/suppliers/{id}', [MasterDataController::class, 'updateSupplier'])->middleware('permission:hr.organization.manage');
+
         // HR: Attendance, Leave, Shifts
         Route::get('/attendance', [AttendanceLeaveController::class, 'attendanceIndex'])->middleware('permission:hr.attendance.view');
         Route::post('/attendance/corrections', [AttendanceLeaveController::class, 'attendanceCorrection'])->middleware('permission:hr.attendance.correct');
@@ -39,6 +60,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/leaves/{id}/review', [AttendanceLeaveController::class, 'leaveReview'])->middleware('permission:hr.leave.approve');
         Route::get('/schedules', [AttendanceLeaveController::class, 'shiftsIndex'])->middleware('permission:hr.schedule.view');
         Route::post('/schedules/generate', [AttendanceLeaveController::class, 'shiftsGenerate'])->middleware('permission:hr.schedule.manage');
+        Route::post('/schedules/upsert', [AttendanceLeaveController::class, 'shiftsUpsert'])->middleware('permission:hr.schedule.manage');
         Route::post('/schedules/publish', [AttendanceLeaveController::class, 'publishShifts'])->middleware('permission:hr.schedule.publish');
 
         // Finance: Payroll (Separation of Duties), Payslips, Budgets, Expenses, Reports
@@ -59,6 +81,10 @@ Route::prefix('v1')->group(function () {
 
         // BI, Data Platform, Controlled AI Analyst & Python Data Science Engine Bridge
         Route::get('/analytics/executive', [IntelligenceController::class, 'executive'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/operations/overview', [IntelligenceController::class, 'operationsOverview'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/performance', [IntelligenceController::class, 'performance'])->middleware('permission:hr.performance.view');
+        Route::get('/overtime', [IntelligenceController::class, 'overtime'])->middleware('permission:hr.attendance.view');
+        Route::get('/documents-workflows', [IntelligenceController::class, 'documentsWorkflows'])->middleware('permission:analytics.dashboard.view');
         Route::get('/integrations', [IntelligenceController::class, 'integrations'])->middleware('permission:analytics.dashboard.view');
         Route::post('/integrations/sync', [IntelligenceController::class, 'syncIntegrations'])->middleware('permission:admin.system.manage');
         Route::get('/imports', [IntelligenceController::class, 'importBatches'])->middleware('permission:hr.employee.view');

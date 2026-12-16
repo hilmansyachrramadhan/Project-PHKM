@@ -1,0 +1,13 @@
+﻿child_table,foreign_key,parent_table,primary_key,cardinality
+employees,branch_id,branches,branch_id,N:1
+employees,department_id,departments,department_id,N:1
+employees,position_id,job_positions,position_id,N:1
+employees,manager_id,employees,employee_id,N:1 (hierarchical)
+shift_schedules,employee_id,employees,employee_id,N:1
+attendance_records,employee_id,employees,employee_id,N:1
+attendance_records,schedule_id,shift_schedules,schedule_id,1:1
+leave_requests,employee_id,employees,employee_id,N:1
+overtime_records,employee_id,employees,employee_id,N:1
+payroll_records,employee_id,employees,employee_id,N:1
+candidates,hired_employee_id,employees,employee_id,1:1
+sales_transaction_details,transaction_id,sales_transactions,transaction_id,N:1

@@ -46,12 +46,25 @@ class IntelligenceController extends Controller
 
         $latestPayroll = PayrollRun::where('tenant_id', $tenantId)->orderByDesc('id')->first();
         $branchQuery = Branch::where('tenant_id', $tenantId)->withCount('employees');
-        $scopes = $this->scope->scopesFor($user, $tenantId);
-        if (!$scopes->contains('scope_type', 'tenant')) {
-            $branchIds = $scopes->where('scope_type', 'branch')->pluck('scope_id')->filter()->values();
-            $branchQuery->whereIn('id', $branchIds->isNotEmpty() ? $branchIds : [-1]);
+        $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
+        if ($allowedBranchIds !== null) {
+            $branchQuery->whereIn('id', $allowedBranchIds ?: [-1]);
         }
         $branches = $branchQuery->orderByDesc('kpi_score')->get();
+
+        $salesQuery = DB::table('daily_sales')->where('tenant_id', $tenantId);
+        $otQuery = DB::table('overtime_records')->where('tenant_id', $tenantId)->where('approval_status', 'approved');
+        $perfQuery = DB::table('employee_performance_records')->where('tenant_id', $tenantId);
+        if ($allowedBranchIds !== null) {
+            $ids = $allowedBranchIds ?: [-1];
+            $salesQuery->whereIn('branch_id', $ids);
+            $otQuery->whereIn('branch_id', $ids);
+            $perfQuery->whereIn('branch_id', $ids);
+        }
+
+        $totalRetailSalesIdr = round((float) $salesQuery->sum('total_sales'), 2);
+        $approvedOvertimeHours = round((float) $otQuery->sum('total_hours'), 1);
+        $avgPerformanceScore = round((float) ($perfQuery->avg('achievement_pct') ?? 0), 1);
 
         return ApiResponse::success([
             'kpis' => [
@@ -62,6 +75,9 @@ class IntelligenceController extends Controller
                 'latest_payroll_gross' => $latestPayroll?->total_gross ?? '0.00',
                 'latest_payroll_status' => $latestPayroll?->status ?? 'none',
                 'branch_count' => $branches->count(),
+                'total_retail_sales_idr' => $totalRetailSalesIdr,
+                'approved_overtime_hours' => $approvedOvertimeHours,
+                'avg_performance_score' => $avgPerformanceScore,
             ],
             'branches' => $branches,
             'metadata' => [
@@ -70,6 +86,149 @@ class IntelligenceController extends Controller
                 'note' => 'Metrik deskriptif dihitung langsung dari data transaksi dalam scope akses Anda.',
             ],
         ]);
+    }
+
+    public function operationsOverview(Request $request)
+    {
+        $tenantId = $this->tenantContext->id();
+        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+
+        $salesQ = DB::table('daily_sales')->where('daily_sales.tenant_id', $tenantId);
+        $tasksQ = DB::table('operational_tasks')->where('operational_tasks.tenant_id', $tenantId);
+        $invQ = DB::table('inventory_balances')->where('inventory_balances.tenant_id', $tenantId);
+        $prQ = DB::table('purchase_requests')->where('purchase_requests.tenant_id', $tenantId);
+
+        if ($allowedBranchIds !== null) {
+            $ids = $allowedBranchIds ?: [-1];
+            $salesQ->whereIn('daily_sales.branch_id', $ids);
+            $tasksQ->whereIn('operational_tasks.branch_id', $ids);
+            $invQ->whereIn('inventory_balances.branch_id', $ids);
+            $prQ->whereIn('purchase_requests.branch_id', $ids);
+        }
+
+        return ApiResponse::success([
+            'summary' => [
+                'total_sales_idr' => round((float) (clone $salesQ)->sum('total_sales'), 2),
+                'total_transactions' => (int) (clone $salesQ)->sum('transaction_count'),
+                'open_operational_tasks' => (int) (clone $tasksQ)->where('status', '!=', 'completed')->count(),
+                'inventory_units' => (int) (clone $invQ)->sum('quantity_on_hand'),
+                'purchase_requests_count' => (int) (clone $prQ)->count(),
+                'suppliers_count' => (int) DB::table('suppliers')->where('tenant_id', $tenantId)->count(),
+                'products_count' => (int) DB::table('products')->where('tenant_id', $tenantId)->count(),
+            ],
+            'recent_daily_sales' => (clone $salesQ)
+                ->join('branches', 'branches.id', '=', 'daily_sales.branch_id')
+                ->orderByDesc('daily_sales.sales_date')
+                ->limit(40)
+                ->get(['daily_sales.*', 'branches.name as branch_name']),
+            'operational_tasks' => (clone $tasksQ)
+                ->join('branches', 'branches.id', '=', 'operational_tasks.branch_id')
+                ->orderByDesc('operational_tasks.due_date')
+                ->limit(40)
+                ->get(['operational_tasks.*', 'branches.name as branch_name']),
+        ]);
+    }
+
+    public function performance(Request $request)
+    {
+        $tenantId = $this->tenantContext->id();
+        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+
+        $perfQ = DB::table('employee_performance_records')
+            ->join('employees', 'employees.id', '=', 'employee_performance_records.employee_id')
+            ->join('branches', 'branches.id', '=', 'employee_performance_records.branch_id')
+            ->where('employee_performance_records.tenant_id', $tenantId);
+
+        if ($allowedBranchIds !== null) {
+            $perfQ->whereIn('employee_performance_records.branch_id', $allowedBranchIds ?: [-1]);
+        }
+
+        return ApiResponse::success([
+            'summary' => [
+                'records_count' => (int) (clone $perfQ)->count(),
+                'avg_achievement_pct' => round((float) ((clone $perfQ)->avg('employee_performance_records.achievement_pct') ?? 0), 1),
+            ],
+            'records' => (clone $perfQ)
+                ->orderByDesc('employee_performance_records.evaluation_period')
+                ->limit(80)
+                ->get([
+                    'employee_performance_records.*',
+                    'employees.employee_number',
+                    'employees.full_name',
+                    'branches.name as branch_name',
+                ]),
+        ]);
+    }
+
+    public function overtime(Request $request)
+    {
+        $tenantId = $this->tenantContext->id();
+        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+
+        $otQ = DB::table('overtime_records')
+            ->join('employees', 'employees.id', '=', 'overtime_records.employee_id')
+            ->join('branches', 'branches.id', '=', 'overtime_records.branch_id')
+            ->where('overtime_records.tenant_id', $tenantId);
+
+        if ($allowedBranchIds !== null) {
+            $otQ->whereIn('overtime_records.branch_id', $allowedBranchIds ?: [-1]);
+        }
+
+        return ApiResponse::success([
+            'summary' => [
+                'records_count' => (int) (clone $otQ)->count(),
+                'total_hours' => round((float) (clone $otQ)->sum('overtime_records.total_hours'), 1),
+                'total_actual_cost' => round((float) (clone $otQ)->sum('overtime_records.actual_cost'), 2),
+            ],
+            'records' => (clone $otQ)
+                ->orderByDesc('overtime_records.overtime_date')
+                ->limit(80)
+                ->get([
+                    'overtime_records.*',
+                    'employees.employee_number',
+                    'employees.full_name',
+                    'branches.name as branch_name',
+                ]),
+        ]);
+    }
+
+    public function documentsWorkflows(Request $request)
+    {
+        $tenantId = $this->tenantContext->id();
+
+        return ApiResponse::success([
+            'summary' => [
+                'documents_count' => (int) DB::table('document_metadata')->where('tenant_id', $tenantId)->count(),
+                'workflows_count' => (int) DB::table('workflow_instances')->where('tenant_id', $tenantId)->count(),
+                'notifications_count' => (int) DB::table('notification_logs')->where('tenant_id', $tenantId)->count(),
+                'candidates_count' => (int) DB::table('candidates')->where('tenant_id', $tenantId)->count(),
+            ],
+            'documents' => DB::table('document_metadata')
+                ->where('tenant_id', $tenantId)
+                ->orderByDesc('uploaded_date')
+                ->limit(40)
+                ->get(),
+            'workflows' => DB::table('workflow_instances')
+                ->where('tenant_id', $tenantId)
+                ->orderByDesc('created_date')
+                ->limit(40)
+                ->get(),
+        ]);
+    }
+
+    private function scopedBranchIds($user, int $tenantId): ?array
+    {
+        $scopes = $this->scope->scopesFor($user, $tenantId);
+        if ($scopes->contains('scope_type', 'tenant')) {
+            return null;
+        }
+
+        return $scopes->where('scope_type', 'branch')
+            ->pluck('scope_id')
+            ->filter()
+            ->map('intval')
+            ->values()
+            ->all();
     }
 
     public function integrations()

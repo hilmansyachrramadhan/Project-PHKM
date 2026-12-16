@@ -1,0 +1,5 @@
+﻿kpi_id,kpi_code,kpi_name,unit
+KPI-01,sales_target_achievement,Pencapaian Target Penjualan,%
+KPI-02,customer_service_score,Skor Layanan Pelanggan,skor
+KPI-03,productivity_score,Indeks Produktivitas Unit,skor
+KPI-04,inventory_accuracy,Akurasi Stok & Opname,%

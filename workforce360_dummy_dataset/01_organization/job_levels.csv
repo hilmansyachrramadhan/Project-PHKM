@@ -1,0 +1,7 @@
+﻿job_level,level_name,rank_order,salary_min,salary_max
+JL-1,Staff / Associate,1,4800000,6500000
+JL-2,Senior Associate,2,6500000,8800000
+JL-3,Supervisor,3,9000000,12500000
+JL-4,Assistant Manager,4,13000000,17000000
+JL-5,Branch / Dept Manager,5,18000000,26000000
+JL-6,Head / Executive,6,28000000,40000000

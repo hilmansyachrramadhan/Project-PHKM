@@ -1,6 +1,5 @@
 import { useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
-import { NAV_ITEMS } from '../config/navigation';
 import { useAuth } from '../context/AuthContext';
 import { AccessDeniedState } from './UiPrimitives';
 
@@ -13,13 +12,13 @@ export function RequirePermission({ permission, children }: { permission?: strin
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, tenants, activeTenant, context, logout, switchTenant, hasPermission } = useAuth();
+  const { user, tenants, activeTenant, context, menus, logout, switchTenant, hasPermission } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tenantError, setTenantError] = useState<string | null>(null);
   const navigate = useNavigate();
 
-  const visibleNav = NAV_ITEMS.filter((item) => hasPermission(item.permission));
+  const visibleNav = menus.filter((item) => hasPermission(item.permission));
   const groups = Array.from(new Set(visibleNav.map((item) => item.group)));
 
   const handleTenantChange = async (tenantId: number) => {

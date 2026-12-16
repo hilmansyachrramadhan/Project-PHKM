@@ -205,4 +205,239 @@ class RbacAndPayrollSecurityTest extends TestCase
 
         $this->assertDatabaseHas('prediction_runs', ['job_id' => 'ds-test-01', 'model_key' => 'payroll_cost']);
     }
+
+    public function test_schedules_calendar_and_new_analytics_endpoints_respect_rbac(): void
+    {
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        $hrJkt = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+
+        Sanctum::actingAs($hrJkt);
+        $this->getJson('/api/v1/schedules?start_date=2026-12-01&end_date=2026-12-31&per_page=10')
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => ['employees', 'shifts', 'approved_leaves'], 'meta' => ['page', 'per_page', 'total', 'start_date', 'end_date']]);
+
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/analytics/executive')
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => ['kpis' => ['total_retail_sales_idr', 'approved_overtime_hours', 'avg_performance_score']]]);
+        $this->getJson('/api/v1/operations/overview')->assertStatus(200);
+        $this->getJson('/api/v1/performance')->assertStatus(200);
+        $this->getJson('/api/v1/overtime')->assertStatus(200);
+        $this->getJson('/api/v1/documents-workflows')->assertStatus(200);
+    }
+
+    public function test_schedule_upsert_and_multiday_generate_enforce_hour_only_and_scope(): void
+    {
+        $hrJkt = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+        $jktEmp = Employee::where('branch_id', 1)->firstOrFail();
+        $bandungEmp = Employee::where('full_name', 'Budi Santoso')->firstOrFail();
+
+        Sanctum::actingAs($hrJkt);
+
+        // Minute-level time (08:30) must be rejected (422)
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-21',
+            'action' => 'set',
+            'shift_code' => 'Custom',
+            'start_time' => '08:00',
+            'end_time' => '16:30',
+        ])->assertStatus(422);
+
+        // Valid hour-only multi-day edit (next week Mon-Wed until 08:00 / 16:00)
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-21',
+            'end_date' => '2026-12-23',
+            'action' => 'set',
+            'shift_code' => 'Custom',
+            'start_time' => '08:00',
+            'end_time' => '16:00',
+            'status' => 'published',
+        ])->assertStatus(200)->assertJsonPath('data.affected_days', 3);
+
+        // Set off marks LIBUR explicitly on 2026-12-22
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-22',
+            'action' => 'off',
+            'status' => 'published',
+        ])->assertStatus(200)->assertJsonPath('data.affected_days', 1);
+        $this->assertTrue(
+            \App\Models\ShiftAssignment::where('employee_id', $jktEmp->id)
+                ->whereDate('shift_date', '2026-12-22')
+                ->where('shift_code', 'LIBUR')
+                ->where('status', 'published')
+                ->exists()
+        );
+
+        // Set leave creates LeaveRequest, clears shift on that date, and cancel_leave reverts it
+        $leaveType = \App\Models\LeaveType::where('tenant_id', 1)->firstOrFail();
+        $leaveRes = $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-23',
+            'action' => 'leave',
+            'leave_type_id' => $leaveType->id,
+            'leave_status' => 'approved',
+            'reason' => 'Uji cuti dari kalender shift',
+        ])->assertStatus(200)->assertJsonPath('data.action', 'leave');
+        $leaveId = $leaveRes->json('data.leave_request_id');
+        $this->assertFalse(
+            \App\Models\ShiftAssignment::where('employee_id', $jktEmp->id)->whereDate('shift_date', '2026-12-23')->exists()
+        );
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-23',
+            'action' => 'cancel_leave',
+            'leave_request_id' => $leaveId,
+        ])->assertStatus(200)->assertJsonPath('data.action', 'cancel_leave');
+
+        // Out-of-scope branch employee is forbidden (403)
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $bandungEmp->id,
+            'start_date' => '2026-12-21',
+            'action' => 'set',
+            'shift_code' => 'SHF-DAY',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+        ])->assertStatus(403);
+
+        // Multi-day branch generate (next week 7 days, unified status published + hour-only + skip_weekends)
+        $this->postJson('/api/v1/schedules/generate', [
+            'branch_id' => 1,
+            'start_date' => '2026-12-21',
+            'end_date' => '2026-12-27',
+            'shift_code' => 'SHF-DAY',
+            'start_time' => '08:00',
+            'end_time' => '15:00',
+            'status' => 'published',
+            'skip_weekends' => true,
+        ])->assertStatus(201)->assertJsonPath('data.status', 'published');
+
+        // Saturday 2026-12-26 must be absent when skip_weekends=true, then created when skip_weekends=false
+        $this->assertFalse(
+            \App\Models\ShiftAssignment::where('employee_id', $jktEmp->id)->whereDate('shift_date', '2026-12-26')->exists()
+        );
+        $this->postJson('/api/v1/schedules/upsert', [
+            'employee_id' => $jktEmp->id,
+            'start_date' => '2026-12-26',
+            'action' => 'set',
+            'shift_code' => 'SHF-DAY',
+            'start_time' => '09:00',
+            'end_time' => '17:00',
+            'skip_weekends' => false,
+        ])->assertStatus(200)->assertJsonPath('data.affected_days', 1);
+        $this->assertTrue(
+            \App\Models\ShiftAssignment::where('employee_id', $jktEmp->id)->whereDate('shift_date', '2026-12-26')->exists()
+        );
+    }
+
+    public function test_master_data_menus_employees_and_core_crud_enforce_rbac_and_scope(): void
+    {
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        $hrJkt = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+        $fin1 = User::where('email', 'finance@nusantara.co.id')->firstOrFail();
+        $bandungBranch = \App\Models\Branch::where('code', 'ID-BDG')->firstOrFail();
+        $bandungDept = \App\Models\Department::where('branch_id', $bandungBranch->id)->firstOrFail();
+        $jktDept = \App\Models\Department::where('branch_id', 1)->firstOrFail();
+
+        // Finance lacks admin.role.manage and hr.employee.create
+        Sanctum::actingAs($fin1);
+        $this->getJson('/api/v1/master-data/menus')->assertStatus(200);
+        $this->postJson('/api/v1/employees', [
+            'employee_number' => 'EMP-9999',
+            'full_name' => 'Test',
+            'email' => 't@nusantara.co.id',
+            'branch_id' => 1,
+            'department_id' => $jktDept->id,
+            'employment_type' => 'permanent',
+            'work_pattern' => 'fixed',
+            'joined_at' => '2026-12-16',
+        ])->assertStatus(403);
+
+        // HR Jakarta can create/update employee in Jakarta (branch 1), blocked in Bandung (403)
+        Sanctum::actingAs($hrJkt);
+        $this->postJson('/api/v1/master-data/menus', [
+            'path' => '/test-menu',
+            'label' => 'Test Menu',
+            'group_name' => 'Master Data',
+            'icon' => 'dataset',
+            'sort_order' => 999,
+        ])->assertStatus(403);
+
+        $emp = $this->postJson('/api/v1/employees', [
+            'employee_number' => 'EMP-MD-1',
+            'full_name' => 'Karyawan Master JKT',
+            'email' => 'md1@nusantara.co.id',
+            'branch_id' => 1,
+            'department_id' => $jktDept->id,
+            'employment_type' => 'permanent',
+            'work_pattern' => 'fixed',
+            'joined_at' => '2026-12-16',
+        ])->assertStatus(201);
+        $empId = $emp->json('data.id');
+
+        $this->postJson('/api/v1/employees', [
+            'employee_number' => 'EMP-MD-2',
+            'full_name' => 'Karyawan Bandung',
+            'email' => 'md2@nusantara.co.id',
+            'branch_id' => $bandungBranch->id,
+            'department_id' => $bandungDept->id,
+            'employment_type' => 'permanent',
+            'work_pattern' => 'fixed',
+            'joined_at' => '2026-12-16',
+        ])->assertStatus(403);
+
+        $this->patchJson("/api/v1/employees/{$empId}", ['full_name' => 'Karyawan Master Updated'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.full_name', 'Karyawan Master Updated');
+
+        // Superadmin can manage Master Menu (/master-karyawan), ShiftDefinition (hour-only), Branch, LeaveType, Product, Supplier
+        Sanctum::actingAs($admin);
+        $this->getJson('/api/v1/master-data/overview')
+            ->assertStatus(200)
+            ->assertJsonStructure(['data' => ['menus', 'employees_count', 'active_employees_count', 'branches', 'departments', 'positions', 'shifts', 'leave_types', 'products', 'suppliers']]);
+
+        $menuPaths = collect($this->getJson('/api/v1/master-data/menus')->json('data'))->pluck('path')->all();
+        $this->assertContains('/master-karyawan', $menuPaths);
+        $this->assertNotContains('/master-pasien', $menuPaths);
+
+        $menu = $this->postJson('/api/v1/master-data/menus', [
+            'path' => '/master-custom',
+            'label' => 'Master Custom',
+            'group_name' => 'Master Data',
+            'icon' => 'dataset',
+            'permission' => 'hr.organization.view',
+            'sort_order' => 249,
+        ])->assertStatus(201);
+        $this->deleteJson('/api/v1/master-data/menus/'.$menu->json('data.id'))->assertStatus(200);
+
+        $this->postJson('/api/v1/master-data/shifts', [
+            'code' => 'SHF-TEST',
+            'name' => 'Shift Test',
+            'start_time' => '08:30',
+            'end_time' => '17:00',
+        ])->assertStatus(422);
+
+        $this->postJson('/api/v1/master-data/shifts', [
+            'code' => 'SHF-TEST',
+            'name' => 'Shift Test',
+            'start_time' => '08:00',
+            'end_time' => '17:00',
+        ])->assertStatus(201);
+
+        $this->postJson('/api/v1/master-data/suppliers', [
+            'code' => 'SUP-TEST',
+            'name' => 'Supplier Test',
+            'city' => 'Jakarta',
+        ])->assertStatus(201);
+        $this->postJson('/api/v1/master-data/products', [
+            'code' => 'PRD-TEST',
+            'category_code' => 'CAT-01',
+            'name' => 'Produk Test',
+            'unit_price' => 25000,
+            'unit_cost' => 15000,
+            'supplier_code' => 'SUP-TEST',
+        ])->assertStatus(201);
+    }
 }

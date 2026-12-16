@@ -1,0 +1,13 @@
+﻿approval_id,payroll_run_id,payroll_period,prepared_by,approved_by,prepared_date,approved_date,status,notes
+PAPR-01,PR-2026-01,2026-01,USR-0022,USR-0111,2026-01-22,2026-01-23,approved,Validasi payroll bulanan selesai
+PAPR-02,PR-2026-02,2026-02,USR-0022,USR-0111,2026-02-22,2026-02-23,approved,Validasi payroll bulanan selesai
+PAPR-03,PR-2026-03,2026-03,USR-0022,USR-0111,2026-03-22,2026-03-23,approved,Validasi payroll bulanan selesai
+PAPR-04,PR-2026-04,2026-04,USR-0022,USR-0111,2026-04-22,2026-04-23,approved,Validasi payroll bulanan selesai
+PAPR-05,PR-2026-05,2026-05,USR-0022,USR-0111,2026-05-22,2026-05-23,approved,Validasi payroll bulanan selesai
+PAPR-06,PR-2026-06,2026-06,USR-0022,USR-0111,2026-06-22,2026-06-23,approved,Validasi payroll bulanan selesai
+PAPR-07,PR-2026-07,2026-07,USR-0022,USR-0111,2026-07-22,2026-07-23,approved,Validasi payroll bulanan selesai
+PAPR-08,PR-2026-08,2026-08,USR-0022,USR-0111,2026-08-22,2026-08-23,approved,Validasi payroll bulanan selesai
+PAPR-09,PR-2026-09,2026-09,USR-0022,USR-0111,2026-09-22,2026-09-23,approved,Validasi payroll bulanan selesai
+PAPR-10,PR-2026-10,2026-10,USR-0022,USR-0111,2026-10-22,2026-10-23,approved,Validasi payroll bulanan selesai
+PAPR-11,PR-2026-11,2026-11,USR-0022,USR-0111,2026-11-22,2026-11-23,approved,Validasi payroll bulanan selesai
+PAPR-12,PR-2026-12,2026-12,USR-0022,USR-0111,2026-12-22,2026-12-23,approved,Validasi payroll bulanan selesai

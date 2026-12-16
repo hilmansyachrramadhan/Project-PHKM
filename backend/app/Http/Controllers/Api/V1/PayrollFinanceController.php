@@ -39,17 +39,24 @@ class PayrollFinanceController extends Controller
     public function runs(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $query = PayrollRun::query()->with(['period:id,code,name,pay_date', 'items.employee:id,employee_number,full_name,branch_id']);
-        $this->scope->applyScope($query, $request->user(), $tenantId, '', 'branch_id', null, null);
 
-        // Allow tenant-wide payroll runs (branch_id null) for tenant-scoped finance users
         $runs = PayrollRun::query()
             ->where('tenant_id', $tenantId)
-            ->with(['period:id,code,name,pay_date', 'items.employee:id,employee_number,full_name,branch_id'])
+            ->with('period:id,code,name,pay_date')
             ->orderByDesc('id')
             ->get()
             ->filter(fn (PayrollRun $r) => Gate::allows('view', $r))
             ->values();
+
+        foreach ($runs as $r) {
+            $r->setRelation(
+                'items',
+                PayrollItem::where('payroll_run_id', $r->id)
+                    ->with('employee:id,employee_number,full_name,branch_id')
+                    ->limit(15)
+                    ->get()
+            );
+        }
 
         return ApiResponse::success($runs);
     }

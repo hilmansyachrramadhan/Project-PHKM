@@ -1,0 +1,4 @@
+﻿integration_id,provider,domain,status,last_sync_at,records_synced
+INTG-01,ZKTeco Biometric Retail,attendance,connected,2026-12-31T23:55:00Z,310508
+INTG-02,Workforce POS Cloud,sales,connected,2026-12-31T23:59:00Z,4380
+INTG-03,Bank Payroll Gateway,payroll,connected,2026-12-25T10:00:00Z,12

@@ -1,0 +1,11 @@
+﻿role_id,role_name,display_name,description
+ROL-01,platform_superadmin,Platform Superadmin,Global system administrator
+ROL-02,tenant_superadmin,Tenant Superadmin,Tenant company administrator
+ROL-03,hr_admin,HR Admin,Full HR & workforce management
+ROL-04,hr_staff,HR Staff,Scoped HR operations
+ROL-05,finance_admin,Finance Admin,Full payroll & finance authority
+ROL-06,finance_staff,Finance Staff,Payroll calculation & expense processing
+ROL-07,branch_manager,Branch Manager,Branch operational & approval lead
+ROL-08,department_manager,Department Manager,Department oversight
+ROL-09,supervisor,Supervisor,Shift & frontline supervision
+ROL-10,employee,Employee,Self-service employee access

@@ -17,6 +17,7 @@ import { EmployeesDirectoryPage } from './pages/EmployeesDirectoryPage';
 import { ExecutiveSummaryPage } from './pages/ExecutiveSummaryPage';
 import { PayrollValidationPage, PayslipsPage, SalaryStructurePage } from './pages/FinancePayrollPages';
 import { LoginPage } from './pages/LoginPage';
+import { MasterDataPage } from './pages/MasterDataPage';
 import { OrganizationStructurePage, PositionsPage, RecruitmentPage, TrainingPage } from './pages/OrganizationPages';
 import {
   AiDataAnalystPage,
@@ -74,6 +75,8 @@ function ProtectedRoutes() {
         <Route path="/pemantauan-model" element={<RequirePermission permission="analytics.dashboard.view"><ModelMonitoringPage /></RequirePermission>} />
 
         <Route path="/pengaturan-akses" element={<RequirePermission permission="admin.role.view"><RbacAdminPage /></RequirePermission>} />
+        <Route path="/master-data" element={<RequirePermission permission="hr.organization.view"><MasterDataPage defaultTab="menus" /></RequirePermission>} />
+        <Route path="/master-karyawan" element={<RequirePermission permission="hr.employee.view"><MasterDataPage defaultTab="employees" /></RequirePermission>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

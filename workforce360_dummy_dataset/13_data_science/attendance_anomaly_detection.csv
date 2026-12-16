@@ -1,0 +1,1391 @@
+﻿employee_id,attendance_date,scheduled_hours,actual_hours,late_minutes,early_leave_minutes,attendance_pattern,anomaly_label,anomaly_reason
+EMP-0001,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-04-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-06-04,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-06-15,7.0,9.5,0,0,Profile-A,0,Normal
+EMP-0001,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-07-29,7.0,6.23,46,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-08-04,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-08-19,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0001,2026-08-27,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-09-02,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0001,2026-10-20,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-11-03,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0001,2026-11-27,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0001,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0002,2026-01-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-01-12,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-02-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-02-04,7.0,6.12,44,9,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-02-11,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-02-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-02-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-02-19,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-03-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-03-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-03-05,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-03-16,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-03-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-03-24,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-03-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-04-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-04-06,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-04-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-04-21,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0002,2026-04-29,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-04-30,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-11,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-05-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-21,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-05-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-04,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-06-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-06-29,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-07-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-07-06,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-07-07,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-07-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-07-21,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-08-04,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-08-19,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-08-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-08-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-09-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-09-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-09-24,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-10-01,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-10-06,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-10-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-10-13,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-10-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-10-26,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0002,2026-10-27,7.0,5.95,46,17,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-11-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-05,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-11-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-10,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-12,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-13,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-11-23,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-11-24,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-11-30,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-04,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0002,2026-12-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-14,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-21,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-30,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0002,2026-12-31,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0003,2026-02-12,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-02-16,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-03-03,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-03-05,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0003,2026-03-31,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-04-27,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-05-06,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-06-05,7.0,0.0,20,0,Profile-C,1,Missing check-out
+EMP-0003,2026-06-22,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-06-30,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-07-03,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-07-31,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-08-03,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-08-10,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-08-12,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-08-31,7.0,0.0,44,0,Profile-C,1,Missing check-out
+EMP-0003,2026-09-21,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-09-22,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-02,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-09,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-15,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-21,7.0,5.98,36,25,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-22,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-10-23,7.0,0.0,17,0,Profile-C,1,Missing check-out
+EMP-0003,2026-11-06,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-11-12,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-11-18,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0003,2026-12-10,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-12-16,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0003,2026-12-17,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0004,2026-01-29,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0004,2026-01-30,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0004,2026-04-06,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0004,2026-04-27,7.0,6.08,42,13,Profile-B,1,Keterlambatan ekstrem
+EMP-0004,2026-08-20,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0004,2026-09-07,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0004,2026-09-11,7.0,0.0,46,0,Profile-B,1,Missing check-out
+EMP-0004,2026-11-11,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0005,2026-01-07,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-01-19,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-02-09,7.0,6.15,36,15,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-02-16,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-03-25,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-03-27,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-04-23,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-05-06,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-05-07,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-05-26,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-06-29,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-07-07,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-07-10,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-07-20,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-07-28,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-07-29,7.0,0.0,14,0,Profile-C,1,Missing check-out
+EMP-0005,2026-09-22,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-10-02,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-10-06,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-10-22,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-10-29,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-11-02,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-11-04,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-11-05,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-11-13,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-11-23,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-11-26,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-12-22,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0005,2026-12-24,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0005,2026-12-30,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0006,2026-02-11,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-04-21,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-04-29,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0006,2026-05-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-07-01,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-07-24,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-08-05,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0006,2026-08-13,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0007,2026-05-29,7.0,0.0,21,0,Profile-A,1,Missing check-out
+EMP-0007,2026-08-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0007,2026-11-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0007,2026-12-28,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0008,2026-01-15,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0008,2026-03-20,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0008,2026-04-16,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0008,2026-05-21,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0008,2026-07-22,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0008,2026-08-04,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0008,2026-09-25,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0008,2026-10-01,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0009,2026-01-09,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-01-14,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-02-10,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-02-16,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-03-09,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-03-12,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-03-30,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-04-02,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-04-15,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0009,2026-05-12,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-06-10,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-07-27,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-08-04,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-08-06,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-09-01,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-09-21,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-09-30,7.0,6.18,40,9,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-10-06,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0009,2026-10-28,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0009,2026-12-24,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0010,2026-01-21,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0010,2026-01-27,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0010,2026-05-12,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0010,2026-06-30,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0010,2026-07-07,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0010,2026-08-18,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0010,2026-09-11,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0011,2026-02-13,7.0,6.23,46,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0011,2026-03-02,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0011,2026-03-21,7.0,8.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0011,2026-04-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0011,2026-12-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0012,2026-01-27,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0012,2026-03-26,7.0,6.37,38,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0012,2026-07-06,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0012,2026-07-15,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0012,2026-08-24,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0013,2026-02-19,7.0,6.23,46,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-03-12,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-03-17,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0013,2026-03-26,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0013,2026-04-16,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-06-25,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-07-02,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0013,2026-09-08,7.0,0.0,0,15,Profile-B,1,Missing check-out
+EMP-0013,2026-09-17,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-09-28,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-10-01,7.0,0.0,20,0,Profile-B,1,Missing check-out
+EMP-0013,2026-10-20,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0013,2026-11-09,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-11-26,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0013,2026-12-10,7.0,6.23,46,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-02-09,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-02-23,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-02-27,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-03-25,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-04-08,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-04-10,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-04-16,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-05-18,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-05-29,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0014,2026-09-25,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-11-13,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-11-25,7.0,6.23,46,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0014,2026-12-22,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0015,2026-01-09,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-01-17,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0015,2026-02-04,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0015,2026-02-11,7.0,11.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0015,2026-03-15,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-04-21,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-07-07,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0015,2026-07-20,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-08-14,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-10-04,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0015,2026-11-08,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-12-09,7.0,6.27,44,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-12-20,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0015,2026-12-28,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0016,2026-01-30,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-02-04,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-02-13,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-02-18,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-03-03,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-03-04,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-03-11,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-03-12,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-04-09,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-05-08,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-05-29,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-06-04,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-06-23,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-06-25,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-06-30,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-07-03,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-07-07,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-07-13,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-07-20,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-07-27,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-09-08,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-09-15,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-10-19,7.0,6.15,39,12,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-10-21,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-10-29,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-11-18,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0016,2026-12-30,7.0,0.0,26,0,Profile-C,1,Missing check-out
+EMP-0017,2026-01-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-12,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-13,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-16,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-01-18,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-01-19,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-01-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-01-29,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-02-01,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-02-10,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-02-11,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-02-13,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-02-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-02-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-02-24,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-03-06,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-03-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-03-10,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-03-19,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-03-24,7.0,6.05,42,15,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-03-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-03-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-04-06,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-04-07,7.0,5.88,45,22,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-04-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-04-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-04-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-05-04,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-05-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-05-12,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-05-14,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-05-17,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-05-19,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-05-21,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-05-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-06-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-06-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-06-14,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-06-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-06-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-06,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0017,2026-07-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-24,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-07-30,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-07-31,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0017,2026-08-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-08-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-08-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-08-14,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-08-18,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-08-20,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-08-24,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-08-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-08-31,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-09-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-09-13,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-09-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-09-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-09-29,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-10-01,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-10-02,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-10-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-10-05,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-10-19,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-10-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-10-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-10-29,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-11-01,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-05,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-19,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-20,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-11-22,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-11-24,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-11-29,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-13,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-12-14,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-17,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0017,2026-12-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0017,2026-12-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0018,2026-03-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0018,2026-05-18,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0018,2026-08-19,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0018,2026-12-16,7.0,0.0,0,19,Profile-A,1,Missing check-out
+EMP-0019,2026-01-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-01-08,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-01-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-01-12,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-01-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-01-29,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-02-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-02-12,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-02-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-02-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-02-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-02-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-03-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-03-10,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-03-16,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-03-17,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-03-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-03-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-04-08,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-04-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-04-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-04-24,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-04-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-13,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-19,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-05-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-06-09,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-06-17,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-06-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-06-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-06-30,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-07-08,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-07-09,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-07-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-07-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-07-27,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-07-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-08-06,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-08-18,7.0,0.0,36,0,Profile-D,1,Missing check-out
+EMP-0019,2026-08-21,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-08-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-08-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-03,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0019,2026-09-04,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-15,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-22,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-25,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-09-30,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-10-01,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-10-07,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-10-08,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-10-14,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-10-16,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-10-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-10-23,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-10-27,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-10-28,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-11-02,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-11-05,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0019,2026-11-10,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-11-20,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-11-26,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-11-30,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-12-03,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-12-14,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0019,2026-12-18,7.0,0.0,0,0,Profile-D,1,Ketidakhadiran berulang
+EMP-0019,2026-12-24,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0020,2026-01-19,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-01-30,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-02-13,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-03-09,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-03-20,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-03-27,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-04-02,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-04-03,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-04-11,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0020,2026-04-24,7.0,0.0,0,14,Profile-C,1,Missing check-out
+EMP-0020,2026-04-29,7.0,0.0,13,0,Profile-C,1,Missing check-out
+EMP-0020,2026-05-04,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-05-11,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-05-15,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-06-28,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-07-17,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-08-23,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-08-24,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0020,2026-08-30,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-09-18,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-09-30,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0020,2026-10-09,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-11-06,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-11-12,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0020,2026-11-22,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-11-29,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-12-03,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0020,2026-12-12,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0020,2026-12-31,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-02-04,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-02-27,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-03-05,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-03-09,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-03-16,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-03-24,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-03-25,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-04-13,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-04-15,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-04-29,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-06-12,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-06-15,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-06-18,7.0,6.25,36,9,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-06-29,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-07-06,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-07-09,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-07-16,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-07-24,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-09-09,7.0,0.0,41,0,Profile-C,1,Missing check-out
+EMP-0021,2026-09-23,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-11-05,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0021,2026-11-17,7.0,0.0,20,0,Profile-C,1,Missing check-out
+EMP-0021,2026-12-23,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0022,2026-04-24,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0022,2026-07-13,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0022,2026-07-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0022,2026-08-12,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0022,2026-10-07,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0022,2026-10-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0022,2026-10-15,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0022,2026-11-20,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0022,2026-12-28,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0023,2026-01-07,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-01-13,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-01-23,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-01-26,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-03-17,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-04-16,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-04-29,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-05-11,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-05-18,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-05-21,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-05-26,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-05-29,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0023,2026-06-19,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-08-04,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-09-07,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-09-14,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-09-22,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-10-23,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-11-04,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-11-05,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-12-17,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-12-24,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0023,2026-12-28,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0024,2026-01-25,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-02-17,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-02-19,7.0,9.47,32,0,Profile-B,1,Lonjakan jam lembur
+EMP-0024,2026-02-25,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-03-11,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-05-08,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-06-14,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0024,2026-06-24,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-07-03,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-07-30,7.0,0.0,26,0,Profile-B,1,Missing check-out
+EMP-0024,2026-09-06,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-09-29,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-10-07,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-10-14,7.0,5.78,47,26,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-11-10,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-12-04,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0024,2026-12-16,7.0,0.0,22,0,Profile-B,1,Missing check-out
+EMP-0025,2026-03-03,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0025,2026-03-25,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0025,2026-07-30,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0025,2026-10-22,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0025,2026-11-11,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0025,2026-12-16,7.0,0.0,0,13,Profile-A,1,Missing check-out
+EMP-0026,2026-01-08,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0026,2026-01-14,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-02-20,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-03-10,7.0,0.0,0,29,Profile-C,1,Missing check-out
+EMP-0026,2026-04-09,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-05-15,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-06-05,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-06-12,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-06-23,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-07-24,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-08-22,7.0,11.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0026,2026-09-01,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-09-11,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-09-16,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-10-02,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-10-22,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-10-29,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-11-05,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-11-09,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-11-19,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0026,2026-12-04,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0027,2026-02-08,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-03-11,7.0,6.27,44,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-03-22,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-03-29,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-04-17,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0027,2026-05-27,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0027,2026-09-30,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-10-12,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0027,2026-10-22,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0028,2026-01-08,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-01-20,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-01-23,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0028,2026-02-09,7.0,0.0,0,20,Profile-C,1,Missing check-out
+EMP-0028,2026-03-17,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-03-18,7.0,0.0,24,0,Profile-C,1,Missing check-out
+EMP-0028,2026-04-22,7.0,6.02,37,22,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-05-07,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-05-19,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-05-25,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-06-02,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-07-09,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-07-14,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-07-16,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-07-31,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-08-07,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-08-24,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0028,2026-08-31,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-09-01,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-09-07,7.0,10.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0028,2026-09-17,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-10-05,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-10-21,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-12-02,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0028,2026-12-03,7.0,0.0,41,0,Profile-C,1,Missing check-out
+EMP-0029,2026-01-07,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-01-23,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-01-24,7.0,6.07,42,14,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-03-09,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-04-13,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-04-18,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-05-01,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-05-18,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-06-01,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-06-12,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-06-21,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-07-04,7.0,6.07,45,11,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-07-13,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-07-31,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-08-04,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-09-02,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-09-22,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-11-27,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0029,2026-12-05,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-12-06,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0029,2026-12-11,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-03-04,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0030,2026-04-08,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-05-12,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-05-18,7.0,0.0,0,14,Profile-B,1,Missing check-out
+EMP-0030,2026-06-04,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-06-12,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-06-23,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-06-25,7.0,10.0,0,0,Profile-B,1,Lonjakan jam lembur
+EMP-0030,2026-07-29,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-08-03,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-09-01,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-10-06,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-11-09,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-11-12,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-12-23,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0030,2026-12-24,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0031,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-02-11,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0031,2026-04-15,7.0,6.68,0,19,Profile-A,0,Normal
+EMP-0031,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-06-26,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0031,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-08-20,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0031,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0031,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0032,2026-02-04,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-02-13,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-03-02,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-03-05,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-04-09,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-04-11,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-05-21,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-06-01,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-06-17,7.0,6.1,43,11,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-06-23,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0032,2026-06-30,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-07-18,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-07-21,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0032,2026-08-01,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-08-22,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-08-25,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-08-28,7.0,9.47,32,0,Profile-C,1,Lonjakan jam lembur
+EMP-0032,2026-09-03,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0032,2026-10-09,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0032,2026-10-21,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0032,2026-12-11,7.0,11.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0032,2026-12-18,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0032,2026-12-24,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0033,2026-01-19,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0033,2026-03-24,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0033,2026-04-14,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0033,2026-04-27,7.0,6.27,44,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0033,2026-05-19,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0033,2026-06-19,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0033,2026-07-16,7.0,6.23,46,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0033,2026-07-30,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0033,2026-10-16,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0034,2026-01-23,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-01-27,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-02-02,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-02-05,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-04-01,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-04-16,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-05-11,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-06-05,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-06-23,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-06-25,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-08-13,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-08-20,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-09-17,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-09-25,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-10-07,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-10-09,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0034,2026-10-15,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-10-21,7.0,6.02,43,16,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-11-03,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0034,2026-12-01,7.0,10.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0034,2026-12-04,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0034,2026-12-07,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0035,2026-01-07,7.0,0.0,20,0,Profile-B,1,Missing check-out
+EMP-0035,2026-01-20,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0035,2026-01-29,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-02-06,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-02-13,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-02-18,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-03-10,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-04-24,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0035,2026-08-12,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0035,2026-10-12,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-10-27,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0035,2026-11-04,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0035,2026-11-10,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0036,2026-01-06,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0036,2026-02-28,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0036,2026-04-12,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0036,2026-07-17,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0036,2026-08-04,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0036,2026-08-25,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0036,2026-09-05,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0036,2026-09-09,7.0,11.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0036,2026-10-04,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0037,2026-01-23,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0037,2026-02-02,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-02-09,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-02-16,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-03-31,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-06-03,7.0,0.0,12,6,Profile-B,1,Missing check-out
+EMP-0037,2026-06-17,7.0,5.92,38,27,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-07-10,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0037,2026-07-27,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-10-13,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0037,2026-12-30,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0038,2026-01-02,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-01-23,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-01-26,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-02-24,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-03-09,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-03-25,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-05-13,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-06-23,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-07-07,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-07-14,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-08-07,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-09-02,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-09-04,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-09-14,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-10-14,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-10-19,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-10-23,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-11-03,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-11-13,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-11-20,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-11-23,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0038,2026-12-14,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-01-21,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0039,2026-03-13,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-03-14,7.0,6.28,35,8,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-03-29,7.0,9.72,17,0,Profile-D,1,Lonjakan jam lembur
+EMP-0039,2026-04-02,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-04-08,7.0,0.0,46,0,Profile-D,1,Missing check-out
+EMP-0039,2026-04-10,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-05-15,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0039,2026-05-16,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-05-27,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-06-13,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-06-20,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-06-24,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-07-04,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-07-21,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-07-22,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-07-29,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-07-31,7.0,6.12,35,18,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-06,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-10,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-12,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-14,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-22,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-08-31,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-09-15,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0039,2026-09-28,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-10-02,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-10-03,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-10-06,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-10-19,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-10-27,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-12-09,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0039,2026-12-10,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0040,2026-03-31,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0040,2026-04-07,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0040,2026-08-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0040,2026-08-30,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0040,2026-10-05,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0041,2026-01-15,7.0,6.23,46,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0041,2026-04-22,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0041,2026-04-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0041,2026-10-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0041,2026-12-14,7.0,0.0,23,0,Profile-A,1,Missing check-out
+EMP-0042,2026-03-16,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0042,2026-05-18,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0042,2026-06-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0042,2026-08-27,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0042,2026-10-12,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0042,2026-11-20,7.0,6.38,37,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0042,2026-11-26,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0043,2026-01-15,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-02-03,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-02-20,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0043,2026-04-13,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-04-24,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-05-04,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-05-11,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-07-09,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0043,2026-07-31,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-09-14,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-09-15,7.0,0.0,34,0,Profile-C,1,Missing check-out
+EMP-0043,2026-10-07,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0043,2026-10-30,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-11-05,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-11-16,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-12-18,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-12-24,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0043,2026-12-30,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0044,2026-01-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-01-20,7.0,0.0,21,0,Profile-A,1,Missing check-out
+EMP-0044,2026-01-27,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-01-31,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-02-11,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0044,2026-02-14,7.0,6.37,38,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0044,2026-03-15,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0044,2026-06-14,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-06-29,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0044,2026-08-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-10-14,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0044,2026-11-02,7.0,6.37,38,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0044,2026-11-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0045,2026-03-16,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0045,2026-12-01,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0045,2026-12-30,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0046,2026-01-15,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-02-19,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-03-05,7.0,6.23,46,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-04-16,7.0,5.88,46,21,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-05-06,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-05-18,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0046,2026-05-28,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0046,2026-06-08,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0046,2026-08-19,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0046,2026-08-31,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0046,2026-09-03,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0046,2026-12-18,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0047,2026-01-15,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-01-27,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-01-29,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-01-30,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-02-11,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-03-03,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-03-24,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-03-27,7.0,0.0,26,0,Profile-D,1,Missing check-out
+EMP-0047,2026-05-04,7.0,8.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-05-28,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-06-03,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-06-18,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0047,2026-07-20,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-07-29,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-08-03,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-08-12,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-08-13,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0047,2026-08-19,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-08-21,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-08-26,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-09-02,7.0,6.33,40,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-09-18,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-10-07,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-10-22,7.0,0.0,23,0,Profile-D,1,Missing check-out
+EMP-0047,2026-10-26,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-11-26,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-12-11,7.0,6.32,41,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-12-22,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0047,2026-12-28,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0048,2026-02-09,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-03-21,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-05-22,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-07-04,7.0,6.37,38,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0048,2026-07-26,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-10-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-10-15,7.0,6.27,44,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0048,2026-11-11,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-11-21,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0048,2026-12-11,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0048,2026-12-16,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0049,2026-01-02,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0049,2026-01-06,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0049,2026-01-12,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-02-02,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-02-04,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-02-09,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-02-19,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-02-26,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-03-23,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-04-17,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-04-29,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-05-18,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-05-25,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-06-04,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-06-10,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-07-03,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-07-23,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-10-02,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-10-19,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-10-23,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-11-16,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-12-01,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-12-10,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0049,2026-12-14,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0050,2026-02-24,7.0,6.3,42,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0050,2026-03-05,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0050,2026-04-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0050,2026-08-03,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0050,2026-09-11,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0050,2026-10-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0050,2026-10-15,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0050,2026-11-04,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0051,2026-01-30,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-04-28,7.0,0.0,39,0,Profile-B,1,Missing check-out
+EMP-0051,2026-06-22,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-06-29,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-07-14,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-07-16,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0051,2026-08-03,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-08-10,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-09-16,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0051,2026-11-09,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-12-01,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0051,2026-12-28,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-01-28,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-02-09,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-02-15,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-04-01,7.0,6.28,43,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-05-14,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0052,2026-05-25,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-06-24,7.0,6.42,35,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-08-13,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0052,2026-09-22,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-10-22,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-10-26,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0052,2026-11-09,7.0,6.23,46,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-11-19,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0052,2026-12-27,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0053,2026-09-01,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-09-04,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-09-15,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-09-28,7.0,0.0,18,20,Profile-D,1,Missing check-out
+EMP-0053,2026-10-23,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-11-02,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-11-27,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-12-09,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-12-17,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0053,2026-12-23,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0054,2026-01-03,5.5,4.9,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-03-26,5.5,4.82,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-04-07,5.5,0.0,33,0,Profile-C,1,Missing check-out
+EMP-0054,2026-04-16,5.5,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0054,2026-06-06,5.5,4.87,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-07-02,5.5,4.88,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-08-20,5.5,4.8,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-09-05,5.5,4.85,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-09-15,5.5,0.0,44,0,Profile-C,1,Missing check-out
+EMP-0054,2026-10-29,5.5,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0054,2026-11-07,5.5,4.88,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-11-10,5.5,4.92,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-11-21,5.5,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0054,2026-11-28,5.5,4.83,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0054,2026-12-22,5.5,4.9,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0055,2026-04-03,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0055,2026-06-07,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0055,2026-07-08,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0055,2026-07-27,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0055,2026-08-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0055,2026-09-30,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0055,2026-10-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0055,2026-10-31,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0055,2026-11-29,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0056,2026-01-05,7.0,6.33,40,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-01-13,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0056,2026-02-19,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0056,2026-04-09,7.0,6.03,35,23,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-05-07,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-05-15,7.0,6.37,38,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-05-29,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0056,2026-07-03,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-09-08,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-09-15,7.0,6.4,36,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-09-29,7.0,6.1,39,15,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-10-01,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0056,2026-10-19,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0056,2026-12-01,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0056,2026-12-16,7.0,6.27,44,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0057,2026-02-10,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0057,2026-03-24,7.0,6.25,45,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0057,2026-06-24,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0057,2026-09-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0057,2026-11-10,7.0,6.28,43,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0058,2026-04-23,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0058,2026-06-04,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0058,2026-07-10,7.0,6.33,40,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0058,2026-07-30,7.0,6.4,36,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0058,2026-10-06,7.0,6.22,47,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0058,2026-10-14,7.0,10.0,0,0,Profile-A,1,Lonjakan jam lembur
+EMP-0058,2026-10-23,7.0,6.35,39,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0058,2026-10-30,7.0,6.42,35,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0059,2026-09-08,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-09-21,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-10-09,7.0,6.4,36,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-10-11,7.0,6.37,38,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-12-17,7.0,6.25,45,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-12-20,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0059,2026-12-28,7.0,5.92,46,19,Profile-D,1,Keterlambatan ekstrem
+EMP-0060,2026-09-11,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0060,2026-10-15,7.0,6.32,41,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0060,2026-12-14,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0060,2026-12-16,7.0,6.35,39,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0061,2026-01-05,5.5,4.83,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-01-12,5.5,4.85,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-03-11,5.5,4.85,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-04-10,5.5,4.87,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-05-06,5.5,4.8,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-05-15,5.5,5.5,0,0,Profile-C,0,Normal
+EMP-0061,2026-06-15,5.5,5.5,0,0,Profile-C,0,Normal
+EMP-0061,2026-06-29,5.5,4.78,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-07-03,5.5,4.77,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-07-15,5.5,5.5,0,0,Profile-C,0,Normal
+EMP-0061,2026-07-20,5.5,4.73,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-07-29,5.5,4.87,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-08-10,5.5,4.9,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-08-19,5.5,4.78,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-11-16,5.5,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0061,2026-11-23,5.5,4.73,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0061,2026-12-11,5.5,4.85,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-01-20,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-01-29,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-03-17,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-03-24,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-04-29,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-05-18,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-06-04,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-06-12,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0063,2026-06-19,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-07-22,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-07-24,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-08-05,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-08-19,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-08-20,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-09-23,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-10-07,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0063,2026-10-20,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-10-22,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-11-17,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-11-27,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-12-01,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-12-22,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0063,2026-12-30,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-01-10,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-01-16,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-01-17,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-01-21,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-01-25,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-02-02,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-03-15,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0064,2026-03-24,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-04-18,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-05-03,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-05-15,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-05-30,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0064,2026-06-21,7.0,6.07,36,20,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-06-23,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-08-02,7.0,0.0,20,0,Profile-C,1,Missing check-out
+EMP-0064,2026-08-07,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-08-13,7.0,9.47,26,6,Profile-C,1,Lonjakan jam lembur
+EMP-0064,2026-08-22,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-10-14,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-11-03,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-11-08,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-11-22,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-12-04,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-12-08,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-12-09,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0064,2026-12-21,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0065,2026-01-27,7.0,6.3,42,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0065,2026-03-27,7.0,6.25,45,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0065,2026-04-24,7.0,11.0,0,0,Profile-B,1,Lonjakan jam lembur
+EMP-0065,2026-06-10,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0065,2026-09-30,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0065,2026-10-12,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0065,2026-10-23,7.0,0.0,0,0,Profile-B,1,Missing check-out
+EMP-0065,2026-11-05,7.0,6.38,37,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0065,2026-12-16,7.0,6.22,47,0,Profile-B,1,Keterlambatan ekstrem
+EMP-0066,2026-01-23,7.0,0.0,28,0,Profile-A,1,Missing check-out
+EMP-0066,2026-06-12,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0066,2026-08-07,7.0,6.25,39,6,Profile-A,1,Keterlambatan ekstrem
+EMP-0066,2026-09-25,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0066,2026-11-24,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0067,2026-10-28,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-10-29,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-12-03,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-12-09,7.0,10.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0067,2026-12-15,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-12-17,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-12-21,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0067,2026-12-29,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-11,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-14,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-16,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-18,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-20,7.0,6.4,36,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-01-25,7.0,0.0,18,0,Profile-C,1,Missing check-out
+EMP-0068,2026-01-27,7.0,6.42,35,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-02-08,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-02-20,7.0,6.27,44,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-02-26,7.0,6.3,42,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-03-19,7.0,6.25,45,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-04-11,7.0,6.38,37,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-04-14,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-04-15,7.0,0.0,10,0,Profile-C,1,Missing check-out
+EMP-0068,2026-04-17,7.0,6.23,46,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-05-09,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-05-14,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0068,2026-06-03,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0068,2026-06-23,7.0,0.0,0,0,Profile-C,1,Missing check-out
+EMP-0068,2026-07-01,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-07-14,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-07-21,7.0,11.0,0,0,Profile-C,1,Lonjakan jam lembur
+EMP-0068,2026-08-12,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-08-16,7.0,6.33,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-08-26,7.0,6.37,38,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-09-09,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-09-10,7.0,6.28,43,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-09-17,7.0,6.32,41,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-10-02,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-10-17,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-11-07,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-12-02,7.0,6.22,47,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0068,2026-12-13,7.0,6.35,39,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0069,2026-10-19,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0069,2026-10-21,7.0,6.32,41,0,Profile-A,1,Keterlambatan ekstrem
+EMP-0069,2026-11-02,7.0,0.0,0,0,Profile-A,1,Missing check-out
+EMP-0070,2026-02-10,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-03-01,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-03-05,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-03-09,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-04-18,7.0,0.0,39,0,Profile-D,1,Missing check-out
+EMP-0070,2026-05-16,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0070,2026-06-06,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0070,2026-06-14,7.0,6.3,42,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-06-16,7.0,6.42,35,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-07-18,7.0,6.27,44,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-07-26,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-07-31,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-08-10,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0070,2026-08-22,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-09-06,7.0,6.23,46,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-09-08,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0070,2026-09-17,7.0,0.0,7,0,Profile-D,1,Missing check-out
+EMP-0070,2026-09-27,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-10-01,7.0,6.22,47,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-10-20,7.0,0.0,0,0,Profile-D,1,Missing check-out
+EMP-0070,2026-11-10,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-11-13,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-12-06,7.0,6.35,39,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-12-11,7.0,6.38,37,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-12-19,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0070,2026-12-24,7.0,6.28,43,0,Profile-D,1,Keterlambatan ekstrem
+EMP-0071,2026-09-23,7.0,8.83,40,0,Profile-C,1,Keterlambatan ekstrem
+EMP-0091,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0091,2026-04-15,7.0,6.38,37,0,Profile-B,0,Normal
+EMP-0091,2026-05-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0091,2026-06-15,7.0,6.85,9,0,Profile-B,0,Normal
+EMP-0091,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0091,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0091,2026-10-15,7.0,0.0,0,0,Profile-B,0,Normal
+EMP-0091,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-02-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-03-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-08-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-11-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0121,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-05-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-08-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0151,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-02-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-03-15,7.0,6.87,8,0,Profile-B,0,Normal
+EMP-0181,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-05-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-08-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0181,2026-11-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0211,2026-07-15,5.5,5.5,0,0,Profile-C,0,Normal
+EMP-0241,2026-01-15,7.0,6.67,20,0,Profile-C,0,Normal
+EMP-0241,2026-04-15,7.0,6.72,0,17,Profile-C,0,Normal
+EMP-0241,2026-05-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0241,2026-06-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0241,2026-07-15,7.0,6.45,33,0,Profile-C,0,Normal
+EMP-0241,2026-09-15,7.0,6.68,19,0,Profile-C,0,Normal
+EMP-0241,2026-10-15,7.0,6.3,42,0,Profile-C,0,Normal
+EMP-0241,2026-12-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0271,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-04-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0271,2026-12-15,7.0,6.27,44,0,Profile-A,0,Normal
+EMP-0301,2026-11-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0301,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0331,2026-01-15,7.0,6.67,0,20,Profile-C,0,Normal
+EMP-0331,2026-02-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-03-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-04-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-06-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-07-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-08-15,7.0,6.73,0,16,Profile-C,0,Normal
+EMP-0331,2026-10-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-11-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0331,2026-12-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0361,2026-09-15,7.0,0.0,0,0,Profile-B,0,Normal
+EMP-0361,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0391,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0391,2026-02-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0391,2026-03-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0391,2026-04-15,7.0,0.0,0,0,Profile-B,0,Normal
+EMP-0421,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0421,2026-08-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0421,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0421,2026-11-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0421,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0451,2026-01-15,7.0,6.33,40,0,Profile-B,0,Normal
+EMP-0451,2026-02-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-03-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-05-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-11-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0451,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0481,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0511,2026-01-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0511,2026-02-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0511,2026-05-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0511,2026-06-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0511,2026-08-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0511,2026-09-15,7.0,6.77,14,0,Profile-D,0,Normal
+EMP-0511,2026-10-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0541,2026-01-15,7.0,6.73,16,0,Profile-C,0,Normal
+EMP-0541,2026-02-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0541,2026-04-15,7.0,6.82,11,0,Profile-C,0,Normal
+EMP-0541,2026-06-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0541,2026-08-15,7.0,6.77,0,14,Profile-C,0,Normal
+EMP-0541,2026-09-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0541,2026-11-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0541,2026-12-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0571,2026-09-15,7.0,6.62,0,23,Profile-C,0,Normal
+EMP-0571,2026-10-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0571,2026-12-15,7.0,6.28,43,0,Profile-C,0,Normal
+EMP-0601,2026-08-15,7.0,7.0,0,0,Profile-D,0,Normal
+EMP-0601,2026-10-15,7.0,6.73,16,0,Profile-D,0,Normal
+EMP-0601,2026-11-15,7.0,6.5,30,0,Profile-D,0,Normal
+EMP-0601,2026-12-15,7.0,8.5,0,0,Profile-D,0,Normal
+EMP-0661,2026-04-15,5.5,5.5,0,0,Profile-C,0,Normal
+EMP-0661,2026-05-15,5.5,5.05,27,0,Profile-C,0,Normal
+EMP-0661,2026-07-15,5.5,5.08,0,25,Profile-C,0,Normal
+EMP-0691,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0691,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0691,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0691,2026-11-15,7.0,9.0,0,0,Profile-B,0,Normal
+EMP-0691,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0721,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-02-15,7.0,6.45,33,0,Profile-A,0,Normal
+EMP-0721,2026-03-15,7.0,6.85,9,0,Profile-A,0,Normal
+EMP-0721,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-08-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-11-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0721,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0751,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0751,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0751,2026-06-15,7.0,6.32,41,0,Profile-B,0,Normal
+EMP-0751,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0751,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0751,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0751,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0781,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0811,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-03-15,7.0,6.9,0,6,Profile-B,0,Normal
+EMP-0811,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-05-15,7.0,6.22,47,0,Profile-B,0,Normal
+EMP-0811,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-08-15,7.0,0.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0811,2026-11-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0841,2026-04-15,5.5,5.5,0,0,Profile-B,0,Normal
+EMP-0841,2026-05-15,5.5,5.5,0,0,Profile-B,0,Normal
+EMP-0841,2026-06-15,5.5,5.5,0,0,Profile-B,0,Normal
+EMP-0841,2026-07-15,5.5,5.5,0,0,Profile-B,0,Normal
+EMP-0871,2026-01-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-04-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-05-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-06-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-07-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-09-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-10-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0871,2026-12-15,7.0,7.0,0,0,Profile-B,0,Normal
+EMP-0901,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-04-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0931,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0961,2026-02-15,7.0,6.72,17,0,Profile-C,0,Normal
+EMP-0961,2026-03-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0961,2026-04-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0961,2026-07-15,7.0,6.7,18,0,Profile-C,0,Normal
+EMP-0961,2026-08-15,7.0,6.75,15,0,Profile-C,0,Normal
+EMP-0961,2026-10-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0961,2026-11-15,7.0,7.0,0,0,Profile-C,0,Normal
+EMP-0961,2026-12-15,7.0,6.62,23,0,Profile-C,0,Normal
+EMP-0991,2026-01-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0991,2026-04-15,7.0,6.78,0,13,Profile-A,0,Normal
+EMP-0991,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0991,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0991,2026-07-15,7.0,6.92,0,5,Profile-A,0,Normal
+EMP-0991,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0991,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-0991,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-01-15,7.0,6.87,0,8,Profile-A,0,Normal
+EMP-1021,2026-04-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-05-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-06-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-07-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-09-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-10-15,7.0,7.0,0,0,Profile-A,0,Normal
+EMP-1021,2026-12-15,7.0,7.0,0,0,Profile-A,0,Normal

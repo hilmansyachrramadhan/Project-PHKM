@@ -1,0 +1,13 @@
+﻿department_id,company_id,department_name,division,status
+DEPT-01,COMP-001,Store Operations,Operasional Toko,active
+DEPT-02,COMP-001,Cashier & Frontline,Layanan Pelanggan,active
+DEPT-03,COMP-001,Merchandising & Display,Komersial,active
+DEPT-04,COMP-001,Warehouse & Logistics,Rantai Pasok,active
+DEPT-05,COMP-001,Inventory Control,Rantai Pasok,active
+DEPT-06,COMP-001,Sales & Promotion,Komersial,active
+DEPT-07,COMP-001,Customer Service,Layanan Pelanggan,active
+DEPT-08,COMP-001,Human Resources,Korporat,active
+DEPT-09,COMP-001,Finance & Accounting,Korporat,active
+DEPT-10,COMP-001,IT & POS Support,Teknologi,active
+DEPT-11,COMP-001,Store Security & Loss Prev,Keamanan,active
+DEPT-12,COMP-001,Procurement & Vendor,Rantai Pasok,active

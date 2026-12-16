@@ -1,0 +1,13 @@
+﻿adjustment_id,branch_id,inventory_item_id,adjustment_date,quantity_delta,reason,approved_by
+ADJ-001,BR-01,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-002,BR-02,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-003,BR-03,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-004,BR-04,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-005,BR-05,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-006,BR-06,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-007,BR-07,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-008,BR-08,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-009,BR-09,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-010,BR-10,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-011,BR-11,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001
+ADJ-012,BR-12,INV-0001,2026-11-20,-2,Stock opname akhir bulan,USR-0001

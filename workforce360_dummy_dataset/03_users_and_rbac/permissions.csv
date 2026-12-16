@@ -1,0 +1,16 @@
+﻿permission_id,permission_name,module,resource,action
+PERM-01,hr.employee.view,hr,employee,view
+PERM-02,hr.employee.create,hr,employee,create
+PERM-03,hr.employee.update,hr,employee,update
+PERM-04,hr.attendance.view,hr,attendance,view
+PERM-05,hr.attendance.manage,hr,attendance,manage
+PERM-06,hr.leave.approve,hr,leave,approve
+PERM-07,hr.schedule.manage,hr,schedule,manage
+PERM-08,finance.payroll.view,finance,payroll,view
+PERM-09,finance.payroll.calculate,finance,payroll,calculate
+PERM-10,finance.payroll.approve,finance,payroll,approve
+PERM-11,finance.payroll.pay,finance,payroll,pay
+PERM-12,operations.inventory.manage,operations,inventory,manage
+PERM-13,analytics.dashboard.view,analytics,dashboard,view
+PERM-14,admin.role.manage,admin,role,manage
+PERM-15,admin.audit.view,admin,audit,view

@@ -1,0 +1,7 @@
+﻿shift_id,shift_name,start_time,end_time,break_duration,expected_working_minutes
+SHF-MORN,Morning Shift,07:00,15:00,60,420
+SHF-DAY,Day Office Shift,09:00,17:00,60,420
+SHF-AFT,Afternoon Shift,14:00,22:00,60,420
+SHF-NIGHT,Night Operational Shift,22:00,06:00,60,420
+SHF-FLEX,Flexible Office Hours,08:30,16:30,60,420
+SHF-PART,Part-Time Shift,10:00,16:00,30,330

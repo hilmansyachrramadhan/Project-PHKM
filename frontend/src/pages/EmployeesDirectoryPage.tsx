@@ -23,6 +23,8 @@ export interface EmployeeItem {
 export function EmployeesDirectoryPage() {
   const { activeTenant, hasPermission } = useAuth();
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
+  const [totalEmployees, setTotalEmployees] = useState<number>(0);
+  const [page, setPage] = useState<number>(1);
   const [branches, setBranches] = useState<{ id: number; name: string }[]>([]);
   const [departments, setDepartments] = useState<{ id: number; name: string }[]>([]);
   const [search, setSearch] = useState('');
@@ -47,6 +49,8 @@ export function EmployeesDirectoryPage() {
   const load = useCallback(async () => {
     setError(null);
     const params = new URLSearchParams();
+    params.set('page', String(page));
+    params.set('per_page', '20');
     if (search) params.set('search', search);
     if (branchFilter) params.set('branch_id', branchFilter);
     if (statusFilter) params.set('status', statusFilter);
@@ -57,6 +61,7 @@ export function EmployeesDirectoryPage() {
         apiRequest<{ branches: { id: number; name: string }[]; departments: { id: number; name: string }[] }>('/organization/units'),
       ]);
       setEmployees(empRes.data);
+      setTotalEmployees(Number(empRes.meta?.total ?? empRes.data.length));
       setBranches(unitRes.data.branches);
       setDepartments(unitRes.data.departments);
       if (!form.branch_id && unitRes.data.branches[0]) {
@@ -69,7 +74,7 @@ export function EmployeesDirectoryPage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data karyawan.');
     }
-  }, [search, branchFilter, statusFilter, activeTenant?.id]);
+  }, [page, search, branchFilter, statusFilter, activeTenant?.id]);
 
   useEffect(() => {
     load();
@@ -117,9 +122,9 @@ export function EmployeesDirectoryPage() {
       {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-        <KpiCard label="Total Karyawan Visible" value={employees.length} hint="Sesuai scope akses Anda" />
-        <KpiCard label="Pola Kerja Shift" value={employees.filter((e) => e.work_pattern === 'shift').length} tone="cyan" />
-        <KpiCard label="Pola Kantor Tetap" value={employees.filter((e) => e.work_pattern === 'fixed').length} tone="success" />
+        <KpiCard label="Total Karyawan Visible" value={totalEmployees} hint="Sesuai scope akses Anda" />
+        <KpiCard label="Halaman Aktif" value={`${page} / ${Math.max(1, Math.ceil(totalEmployees / 20))}`} tone="cyan" hint={`Menampilkan ${employees.length} baris`} />
+        <KpiCard label="Pola Kerja Shift (Halaman)" value={employees.filter((e) => e.work_pattern === 'shift').length} tone="success" />
       </div>
 
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden">
@@ -207,6 +212,28 @@ export function EmployeesDirectoryPage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        <div className="px-4 py-3 border-t border-light-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant">
+          <span>Menampilkan {employees.length} dari {totalEmployees} karyawan</span>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              className="px-3 py-1 rounded border border-light-outline-variant disabled:opacity-50"
+            >
+              Sebelumnya
+            </button>
+            <button
+              type="button"
+              disabled={page * 20 >= totalEmployees}
+              onClick={() => setPage((p) => p + 1)}
+              className="px-3 py-1 rounded border border-light-outline-variant disabled:opacity-50"
+            >
+              Berikutnya
+            </button>
+          </div>
         </div>
       </div>
 

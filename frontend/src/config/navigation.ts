@@ -39,6 +39,10 @@ export const NAV_ITEMS: NavRouteItem[] = [
   { path: '/struktur-gaji', label: 'Struktur Gaji & Pajak', group: 'Penggajian & Keuangan', icon: 'receipt_long', stitchSlug: 'struktur_gaji_lembur_pajak_workforce_360', permission: 'finance.budget.view' },
   { path: '/slip-gaji', label: 'Manajemen Slip Gaji', group: 'Penggajian & Keuangan', icon: 'description', stitchSlug: 'manajemen_slip_gaji_workforce_360', permission: 'finance.payroll.view' },
 
+  // Master Data
+  { path: '/master-data', label: 'Master Data Menu & Inti', group: 'Master Data', icon: 'dataset', stitchSlug: 'master_data', permission: 'hr.organization.view' },
+  { path: '/master-karyawan', label: 'Master Data Karyawan', group: 'Master Data', icon: 'badge', stitchSlug: 'master_karyawan', permission: 'hr.employee.view' },
+
   // Platform Data & ML (#6, #27, #5, #13)
   { path: '/integrasi-api', label: 'Integrasi & Koneksi API', group: 'Platform Data & ML', icon: 'sync', stitchSlug: 'integrasi_data_koneksi_api_workforce_360', permission: 'analytics.dashboard.view' },
   { path: '/wizard-impor', label: 'Wizard Impor Data', group: 'Platform Data & ML', icon: 'upload_file', stitchSlug: 'wizard_impor_kualitas_data_workforce_360', permission: 'hr.employee.create' },

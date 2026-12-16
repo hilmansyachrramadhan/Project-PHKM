@@ -1,0 +1,31 @@
+﻿position_id,department_id,position_title,job_level,default_schedule_type,benchmark_base_salary
+POS-01,DEPT-01,Store Manager,JL-5,office_5d,19000000
+POS-02,DEPT-01,Assistant Store Manager,JL-4,shift_6d,14000000
+POS-03,DEPT-01,Floor Supervisor,JL-3,shift_6d,10200000
+POS-04,DEPT-01,Retail Sales Associate,JL-1,shift_7d_rot,5300000
+POS-05,DEPT-01,Senior Retail Associate,JL-2,shift_6d,7100000
+POS-06,DEPT-01,Part-Time Floor Crew,JL-1,part_time_3d,3400000
+POS-07,DEPT-02,Head Cashier,JL-3,shift_6d,9600000
+POS-08,DEPT-02,Cashier,JL-1,shift_7d_rot,5200000
+POS-09,DEPT-02,Part-Time Cashier,JL-1,part_time_3d,3300000
+POS-10,DEPT-03,Visual Merchandising Lead,JL-3,office_5d,10800000
+POS-11,DEPT-03,Merchandiser,JL-2,office_5d,7400000
+POS-12,DEPT-04,Warehouse Supervisor,JL-3,shift_6d,10400000
+POS-13,DEPT-04,Warehouse Operator,JL-1,shift_6d,5500000
+POS-14,DEPT-04,Receiving & Dispatch Staff,JL-2,shift_6d,6900000
+POS-15,DEPT-05,Inventory Controller,JL-2,office_5d,7800000
+POS-16,DEPT-05,Stock Audit Specialist,JL-3,office_5d,9800000
+POS-17,DEPT-06,Sales & Promo Coordinator,JL-3,office_5d,10500000
+POS-18,DEPT-06,Promoter,JL-1,shift_6d,5400000
+POS-19,DEPT-07,Customer Service Lead,JL-3,shift_6d,9500000
+POS-20,DEPT-07,Customer Service Officer,JL-2,shift_7d_rot,6800000
+POS-21,DEPT-08,HR Manager,JL-5,office_5d,20500000
+POS-22,DEPT-08,HR Specialist,JL-3,office_5d,10600000
+POS-23,DEPT-08,HR Admin & Payroll Prep,JL-2,office_5d,7600000
+POS-24,DEPT-09,Finance Manager,JL-5,office_5d,22000000
+POS-25,DEPT-09,Payroll & Tax Analyst,JL-3,office_5d,11200000
+POS-26,DEPT-09,Accounting Staff,JL-2,office_5d,7900000
+POS-27,DEPT-10,IT & POS Support Engineer,JL-3,office_5d,11800000
+POS-28,DEPT-10,IT Operations Head,JL-6,office_5d,31000000
+POS-29,DEPT-11,Loss Prevention Supervisor,JL-3,shift_6d,9700000
+POS-30,DEPT-12,Procurement Officer,JL-2,office_5d,8400000

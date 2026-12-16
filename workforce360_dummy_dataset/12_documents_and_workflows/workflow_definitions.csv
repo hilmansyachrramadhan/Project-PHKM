@@ -1,0 +1,6 @@
+﻿workflow_def_id,code,name,steps_count
+WFD-01,leave_approval,Persetujuan Cuti,1
+WFD-02,overtime_approval,Persetujuan Lembur,1
+WFD-03,payroll_approval,Persetujuan Payroll,2
+WFD-04,reimbursement_approval,Persetujuan Reimbursement,1
+WFD-05,purchase_request_approval,Persetujuan Pengadaan,2

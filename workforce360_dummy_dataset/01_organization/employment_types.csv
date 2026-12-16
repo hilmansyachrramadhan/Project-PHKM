@@ -1,0 +1,5 @@
+﻿employment_type_id,employment_type_name,fte_factor,default_work_days
+ET-PERM,Permanent,1.0,5
+ET-CONT,Contract,1.0,6
+ET-PART,Part-Time,0.55,3
+ET-SHIFT,Shift Worker,1.0,6

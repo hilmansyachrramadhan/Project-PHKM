@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { NAV_ITEMS, type NavRouteItem } from '../config/navigation';
 import { apiRequest } from '../lib/api';
 
 export interface TenantItem {
@@ -28,11 +29,13 @@ interface AuthState {
   tenants: TenantItem[];
   activeTenant: TenantItem | null;
   context: UserContextInfo | null;
+  menus: NavRouteItem[];
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   switchTenant: (tenantId: number) => Promise<void>;
   refreshMe: () => Promise<void>;
+  refreshMenus: () => Promise<void>;
   hasPermission: (perm?: string) => boolean;
 }
 
@@ -44,7 +47,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [tenants, setTenants] = useState<TenantItem[]>([]);
   const [activeTenant, setActiveTenant] = useState<TenantItem | null>(null);
   const [context, setContext] = useState<UserContextInfo | null>(null);
+  const [menus, setMenus] = useState<NavRouteItem[]>(NAV_ITEMS);
   const [loading, setLoading] = useState<boolean>(Boolean(localStorage.getItem('wf360_token')));
+
+  const refreshMenus = useCallback(async (overrideToken?: string, overrideTenantId?: number) => {
+    const tk = overrideToken ?? localStorage.getItem('wf360_token');
+    if (!tk) return;
+    try {
+      const tid = overrideTenantId ?? (localStorage.getItem('wf360_tenant_id') ? Number(localStorage.getItem('wf360_tenant_id')) : null);
+      const res = await apiRequest<any[]>('/master-data/menus', {}, tk, tid);
+      if (Array.isArray(res.data) && res.data.length > 0) {
+        setMenus(
+          res.data.map((m) => ({
+            path: m.path,
+            label: m.label,
+            group: m.group_name,
+            icon: m.icon || 'dataset',
+            stitchSlug: m.path,
+            permission: m.permission || undefined,
+          }))
+        );
+      }
+    } catch {
+      // Keep static NAV_ITEMS fallback if menu sync fails
+    }
+  }, []);
 
   const clearSession = useCallback(() => {
     localStorage.removeItem('wf360_token');
@@ -54,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTenants([]);
     setActiveTenant(null);
     setContext(null);
+    setMenus(NAV_ITEMS);
   }, []);
 
   const refreshMe = useCallback(async () => {
@@ -76,6 +104,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       if (res.data.active_tenant?.id) {
         localStorage.setItem('wf360_tenant_id', String(res.data.active_tenant.id));
       }
+      await refreshMenus(stored, res.data.active_tenant?.id);
     } catch {
       clearSession();
     } finally {
@@ -108,6 +137,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTenants(res.data.tenants);
     setActiveTenant(res.data.active_tenant);
     setContext(res.data.context);
+    await refreshMenus(res.data.token, res.data.active_tenant?.id);
   };
 
   const logout = async () => {
@@ -130,6 +160,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     localStorage.setItem('wf360_tenant_id', String(res.data.active_tenant.id));
     setActiveTenant(res.data.active_tenant);
     setContext(res.data.context);
+    await refreshMenus(undefined, res.data.active_tenant.id);
   };
 
   const hasPermission = useCallback(
@@ -142,7 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, tenants, activeTenant, context, loading, login, logout, switchTenant, refreshMe, hasPermission }}
+      value={{ token, user, tenants, activeTenant, context, menus, loading, login, logout, switchTenant, refreshMe, refreshMenus, hasPermission }}
     >
       {children}
     </AuthContext.Provider>

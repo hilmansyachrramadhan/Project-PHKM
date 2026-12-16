@@ -23,6 +23,9 @@ interface ExecutiveData {
     latest_payroll_gross: string;
     latest_payroll_status: string;
     branch_count: number;
+    total_retail_sales_idr?: number;
+    approved_overtime_hours?: number;
+    avg_performance_score?: number;
   };
   branches: BranchSummary[];
   metadata: { source: string; refreshed_at: string; note: string };
@@ -89,6 +92,27 @@ export function ExecutiveSummaryPage() {
           label="Cabang Aktif"
           value={data?.kpis.branch_count ?? '-'}
           hint={activeTenant?.industry}
+        />
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+        <KpiCard
+          label="Total Penjualan Retail 2026"
+          value={data?.kpis.total_retail_sales_idr != null ? formatIdr(data.kpis.total_retail_sales_idr) : '-'}
+          tone="cyan"
+          hint="Agregat transaksi penjualan harian dalam scope"
+        />
+        <KpiCard
+          label="Lembur Disetujui"
+          value={data?.kpis.approved_overtime_hours != null ? `${data.kpis.approved_overtime_hours} jam` : '-'}
+          tone="warning"
+          hint="Catatan overtime_records berstatus approved"
+        />
+        <KpiCard
+          label="Rata-Rata Pencapaian KPI"
+          value={data?.kpis.avg_performance_score != null ? `${data.kpis.avg_performance_score}%` : '-'}
+          tone="success"
+          hint="Evaluasi kinerja bulanan karyawan"
         />
       </div>
 

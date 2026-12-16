@@ -1,0 +1,13 @@
+﻿branch_id,company_id,branch_name,city,province,postal_code,status
+BR-01,COMP-001,Jakarta Pusat Flagship,Jakarta Pusat,DKI Jakarta,10110,active
+BR-02,COMP-001,Jakarta Selatan Mall,Jakarta Selatan,DKI Jakarta,12190,active
+BR-03,COMP-001,Jakarta Barat Hub,Jakarta Barat,DKI Jakarta,11470,active
+BR-04,COMP-001,Bandung Dago,Bandung,Jawa Barat,40135,active
+BR-05,COMP-001,Surabaya Tunjungan,Surabaya,Jawa Timur,60261,active
+BR-06,COMP-001,Yogyakarta Malioboro,Yogyakarta,DI Yogyakarta,55271,active
+BR-07,COMP-001,Semarang Simpang Lima,Semarang,Jawa Tengah,50241,active
+BR-08,COMP-001,Medan Merdeka,Medan,Sumatera Utara,20111,active
+BR-09,COMP-001,Makassar Panakkukang,Makassar,Sulawesi Selatan,90231,active
+BR-10,COMP-001,Denpasar Sunset,Denpasar,Bali,80361,active
+BR-11,COMP-001,Bekasi Summarecon,Bekasi,Jawa Barat,17142,active
+BR-12,COMP-001,Tangerang BSD,Tangerang,Banten,15345,active
