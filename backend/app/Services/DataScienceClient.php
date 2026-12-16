@@ -11,8 +11,11 @@ class DataScienceClient
 
     public function __construct()
     {
-        $this->baseUrl = rtrim((string) env('WF360_DS_URL', 'http://127.0.0.1:8002'), '/');
-        $this->serviceToken = (string) env('WF360_DS_SERVICE_TOKEN', 'wf360-internal-ds-token-dev');
+        $rawUrl = rtrim((string) config('services.wf360_ds.url', 'http://127.0.0.1:8002'), '/');
+        $this->baseUrl = str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')
+            ? $rawUrl
+            : 'http://'.$rawUrl;
+        $this->serviceToken = (string) config('services.wf360_ds.token', 'wf360-internal-ds-token-dev');
     }
 
     public function post(string $path, array $payload): array

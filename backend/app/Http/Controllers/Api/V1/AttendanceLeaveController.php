@@ -39,8 +39,10 @@ class AttendanceLeaveController extends Controller
         if ($request->filled('branch_id')) {
             $query->where('branch_id', (int) $request->input('branch_id'));
         }
-        if ($request->filled('month')) {
-            $query->where('event_date', 'like', $request->input('month').'%');
+        if ($request->filled('month') && preg_match('/^\d{4}-\d{2}$/', (string) $request->input('month'))) {
+            $monthStart = Carbon::parse($request->input('month').'-01')->startOfMonth()->toDateString();
+            $monthEnd = Carbon::parse($request->input('month').'-01')->endOfMonth()->toDateString();
+            $query->whereDate('event_date', '>=', $monthStart)->whereDate('event_date', '<=', $monthEnd);
         }
 
         return ApiResponse::success($query->orderByDesc('event_date')->limit(80)->get());

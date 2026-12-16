@@ -247,7 +247,7 @@ class DataScienceController extends Controller
         $branches = $branchQuery->withCount('employees')->get();
 
         $attByBranch = AttendanceEvent::where('tenant_id', $tenantId)
-            ->selectRaw('branch_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = "late" THEN 1 ELSE 0 END) as late_cnt, COUNT(*) as total_cnt')
+            ->selectRaw("branch_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_cnt, COUNT(*) as total_cnt")
             ->groupBy('branch_id')
             ->get()
             ->keyBy('branch_id');
@@ -285,7 +285,7 @@ class DataScienceController extends Controller
         $this->scope->applyScope($empQuery, $user, $tenantId);
 
         $attByEmp = AttendanceEvent::where('tenant_id', $tenantId)
-            ->selectRaw('employee_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = "late" THEN 1 ELSE 0 END) as late_cnt')
+            ->selectRaw("employee_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_cnt")
             ->groupBy('employee_id')
             ->get()
             ->keyBy('employee_id');

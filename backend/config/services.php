@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    'wf360_ds' => [
+        'url' => env('WF360_DS_URL', 'http://127.0.0.1:8002'),
+        'token' => env('WF360_DS_SERVICE_TOKEN', 'wf360-internal-ds-token-dev'),
+    ],
+
 ];
