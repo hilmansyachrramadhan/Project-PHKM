@@ -21,3 +21,7 @@ frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 *.local
+
+# Root Markdown specs & Stitch design archive
+/*.md
+stitch_workforce_360_enterprise_platform/
