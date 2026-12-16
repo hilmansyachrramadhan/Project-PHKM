@@ -10,12 +10,19 @@ class TenantContext
     private ?Tenant $tenant = null;
     private ?Role $role = null;
     private bool $isCrossTenantPlatformAdmin = false;
+    private bool $allTenantsScope = false;
 
-    public function set(Tenant $tenant, ?Role $role, bool $isCrossTenantPlatformAdmin = false): void
+    public function set(Tenant $tenant, ?Role $role, bool $isCrossTenantPlatformAdmin = false, bool $allTenantsScope = false): void
     {
         $this->tenant = $tenant;
         $this->role = $role;
         $this->isCrossTenantPlatformAdmin = $isCrossTenantPlatformAdmin;
+        $this->allTenantsScope = $isCrossTenantPlatformAdmin && $allTenantsScope;
+    }
+
+    public function setAllTenantsScope(bool $enabled): void
+    {
+        $this->allTenantsScope = $this->isCrossTenantPlatformAdmin && $enabled;
     }
 
     public function tenant(): ?Tenant
@@ -36,5 +43,10 @@ class TenantContext
     public function isCrossTenantPlatformAdmin(): bool
     {
         return $this->isCrossTenantPlatformAdmin;
+    }
+
+    public function isAllTenantsScope(): bool
+    {
+        return $this->isCrossTenantPlatformAdmin && $this->allTenantsScope;
     }
 }

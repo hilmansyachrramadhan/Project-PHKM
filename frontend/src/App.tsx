@@ -28,12 +28,20 @@ import {
 } from './pages/PlatformAndIntelligencePages';
 import { RbacAdminPage } from './pages/RbacAdminPage';
 import { AttendancePage, LeaveManagementPage, ShiftCalendarPage } from './pages/WorkforceOpsPages';
+import { LoadingSpinner } from './components/UiPrimitives';
 
 function ProtectedRoutes() {
   const { token, loading } = useAuth();
 
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center text-sm text-light-on-surface-variant">Memuat sesi Workforce 360...</div>;
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-light-background p-4">
+        <div className="inline-flex items-center gap-3 px-5 py-3.5 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-sm text-sm font-medium text-light-on-surface">
+          <LoadingSpinner size="sm" />
+          <span>Memuat sesi Workforce 360...</span>
+        </div>
+      </div>
+    );
   }
   if (!token) {
     return <LoginPage />;
@@ -47,13 +55,13 @@ function ProtectedRoutes() {
         <Route path="/akar-masalah-cabang" element={<RequirePermission permission="analytics.dashboard.view"><BranchRootCausePage /></RequirePermission>} />
         <Route path="/analis-ai" element={<RequirePermission permission="analytics.dashboard.view"><AiDataAnalystPage /></RequirePermission>} />
 
-        <Route path="/deteksi-anomali" element={<RequirePermission permission="analytics.dashboard.view"><AnomalyDetectionPage /></RequirePermission>} />
-        <Route path="/prediksi-turnover" element={<RequirePermission permission="hr.performance.view"><TurnoverRiskPage /></RequirePermission>} />
-        <Route path="/peramalan-sdm" element={<RequirePermission permission="hr.performance.view"><WorkforceForecastPage /></RequirePermission>} />
-        <Route path="/peramalan-gaji" element={<RequirePermission permission="finance.payroll.view"><PayrollForecastPage /></RequirePermission>} />
-        <Route path="/peramalan-produktivitas" element={<RequirePermission permission="analytics.dashboard.view"><ProductivityForecastPage /></RequirePermission>} />
-        <Route path="/prediksi-kinerja-cabang" element={<RequirePermission permission="analytics.dashboard.view"><BranchPerformancePredPage /></RequirePermission>} />
-        <Route path="/segmentasi-tenaga-kerja" element={<RequirePermission permission="hr.performance.view"><WorkforceSegmentationPage /></RequirePermission>} />
+        <Route path="/deteksi-anomali" element={<RequirePermission permission="admin.system.manage"><AnomalyDetectionPage /></RequirePermission>} />
+        <Route path="/prediksi-turnover" element={<RequirePermission permission="admin.system.manage"><TurnoverRiskPage /></RequirePermission>} />
+        <Route path="/peramalan-sdm" element={<RequirePermission permission="admin.system.manage"><WorkforceForecastPage /></RequirePermission>} />
+        <Route path="/peramalan-gaji" element={<RequirePermission permission="admin.system.manage"><PayrollForecastPage /></RequirePermission>} />
+        <Route path="/peramalan-produktivitas" element={<RequirePermission permission="admin.system.manage"><ProductivityForecastPage /></RequirePermission>} />
+        <Route path="/prediksi-kinerja-cabang" element={<RequirePermission permission="admin.system.manage"><BranchPerformancePredPage /></RequirePermission>} />
+        <Route path="/segmentasi-tenaga-kerja" element={<RequirePermission permission="admin.system.manage"><WorkforceSegmentationPage /></RequirePermission>} />
 
         <Route path="/karyawan" element={<RequirePermission permission="hr.employee.view"><EmployeesDirectoryPage /></RequirePermission>} />
         <Route path="/profil-karyawan" element={<RequirePermission permission="hr.employee.view"><EmployeeProfilePage /></RequirePermission>} />
@@ -70,13 +78,13 @@ function ProtectedRoutes() {
         <Route path="/slip-gaji" element={<RequirePermission permission="finance.payroll.view"><PayslipsPage /></RequirePermission>} />
 
         <Route path="/integrasi-api" element={<RequirePermission permission="admin.system.manage"><IntegrationsPage /></RequirePermission>} />
-        <Route path="/wizard-impor" element={<RequirePermission permission="hr.employee.create"><ImportWizardPage /></RequirePermission>} />
+        <Route path="/wizard-impor" element={<RequirePermission permission="admin.system.manage"><ImportWizardPage /></RequirePermission>} />
         <Route path="/gudang-data" element={<RequirePermission permission="admin.system.manage"><DataWarehousePage /></RequirePermission>} />
         <Route path="/pemantauan-model" element={<RequirePermission permission="admin.system.manage"><ModelMonitoringPage /></RequirePermission>} />
 
         <Route path="/pengaturan-akses" element={<RequirePermission permission="admin.role.view"><RbacAdminPage /></RequirePermission>} />
-        <Route path="/master-data" element={<RequirePermission permission="hr.organization.view"><MasterDataPage defaultTab="menus" /></RequirePermission>} />
-        <Route path="/master-karyawan" element={<RequirePermission permission="hr.employee.view"><MasterDataPage defaultTab="employees" /></RequirePermission>} />
+        <Route path="/master-data" element={<RequirePermission permission="admin.system.manage"><MasterDataPage defaultTab="menus" /></RequirePermission>} />
+        <Route path="/master-karyawan" element={<RequirePermission permission="admin.system.manage"><MasterDataPage defaultTab="employees" /></RequirePermission>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AppShell>

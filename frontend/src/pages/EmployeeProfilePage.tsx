@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { KpiCard, PageHeader, StatusBadge } from '../components/UiPrimitives';
+import { DataLoadFrame, KpiCard, PageHeader, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatIdr } from '../lib/api';
 import type { EmployeeItem } from './EmployeesDirectoryPage';
@@ -11,15 +11,19 @@ interface EmployeeDetail extends EmployeeItem {
 
 export function EmployeeProfilePage() {
   const [params] = useSearchParams();
-  const { hasPermission } = useAuth();
+  const { activeTenant, hasPermission } = useAuth();
   const [employee, setEmployee] = useState<EmployeeDetail | null>(null);
   const [tab, setTab] = useState<'career' | 'attendance' | 'skills'>('career');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const idParam = params.get('id');
+    let cancelled = false;
     const load = async () => {
+      setLoading(true);
+      setError(null);
       try {
         let targetId = idParam;
         if (!targetId) {
@@ -28,13 +32,16 @@ export function EmployeeProfilePage() {
         }
         if (!targetId) return;
         const res = await apiRequest<EmployeeDetail>(`/employees/${targetId}`);
-        setEmployee(res.data);
+        if (!cancelled) setEmployee(res.data);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Gagal memuat profil karyawan.');
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat profil karyawan.');
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     };
     load();
-  }, [params]);
+    return () => { cancelled = true; };
+  }, [params, activeTenant?.id]);
 
   const handleStatusToggle = async () => {
     if (!employee) return;
@@ -79,6 +86,7 @@ export function EmployeeProfilePage() {
       {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
       {statusMsg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm">{statusMsg}</div>}
 
+      <DataLoadFrame loading={loading} hasData={Boolean(employee)} loadingLabel="Memuat profil karyawan..." refreshLabel="Memperbarui profil karyawan...">
       {employee && (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
@@ -131,6 +139,7 @@ export function EmployeeProfilePage() {
           </div>
         </>
       )}
+      </DataLoadFrame>
     </div>
   );
 }

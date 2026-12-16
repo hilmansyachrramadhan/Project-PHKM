@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useState } from 'react';
+
 export interface ApiErrorShape {
   code: string;
   message: string;
@@ -19,6 +21,25 @@ export class ApiError extends Error {
 }
 
 const API_BASE = ((import.meta.env.VITE_API_BASE_URL as string | undefined) || '').replace(/\/+$/, '');
+
+let activeRequests = 0;
+const activityListeners = new Set<(count: number) => void>();
+
+function notifyActivity() {
+  activityListeners.forEach((listener) => listener(activeRequests));
+}
+
+export function getPendingApiCount(): number {
+  return activeRequests;
+}
+
+export function subscribeApiActivity(listener: (count: number) => void): () => void {
+  activityListeners.add(listener);
+  listener(activeRequests);
+  return () => {
+    activityListeners.delete(listener);
+  };
+}
 
 export async function apiRequest<T>(
   path: string,
@@ -42,27 +63,43 @@ export async function apiRequest<T>(
   if (tenantId) {
     headers.set('X-Tenant-ID', String(tenantId));
   }
-
-  const res = await fetch(`${API_BASE}/api/v1${path}`, { ...options, headers });
-  const contentType = res.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    throw new ApiError(res.status || 502, {
-      code: 'API_UNREACHABLE',
-      message: `Server API Laravel belum terhubung (${res.status}). Atur VITE_API_BASE_URL di Vercel ke URL backend Laravel publik.`,
-    });
+  if (
+    localStorage.getItem('wf360_all_tenants') === '1'
+    && tenantIdOverride === undefined
+    && !path.startsWith('/auth/')
+    && path !== '/me'
+    && path !== '/tenants/active'
+  ) {
+    headers.set('X-Tenant-Scope', 'all');
   }
 
-  const json = await res.json().catch(() => ({}));
+  activeRequests += 1;
+  notifyActivity();
+  try {
+    const res = await fetch(`${API_BASE}/api/v1${path}`, { ...options, headers });
+    const contentType = res.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      throw new ApiError(res.status || 502, {
+        code: 'API_UNREACHABLE',
+        message: `Server API Laravel belum terhubung (${res.status}). Atur VITE_API_BASE_URL di Vercel ke URL backend Laravel publik.`,
+      });
+    }
 
-  if (!res.ok) {
-    const err: ApiErrorShape = json.error || {
-      code: res.status === 403 ? 'FORBIDDEN' : 'REQUEST_FAILED',
-      message: json.message || `Request gagal (${res.status})`,
-    };
-    throw new ApiError(res.status, err);
+    const json = await res.json().catch(() => ({}));
+
+    if (!res.ok) {
+      const err: ApiErrorShape = json.error || {
+        code: res.status === 403 ? 'FORBIDDEN' : 'REQUEST_FAILED',
+        message: json.message || `Request gagal (${res.status})`,
+      };
+      throw new ApiError(res.status, err);
+    }
+
+    return { data: json.data as T, meta: json.meta || {} };
+  } finally {
+    activeRequests = Math.max(0, activeRequests - 1);
+    notifyActivity();
   }
-
-  return { data: json.data as T, meta: json.meta || {} };
 }
 
 export function formatIdr(value: string | number): string {
@@ -73,4 +110,40 @@ export function formatIdr(value: string | number): string {
     currency: 'IDR',
     maximumFractionDigits: 0,
   }).format(num);
+}
+
+/** Fetches an API path with cancellation, loading state, and tenant-change reload support. */
+export function useApiQuery<T = any>(path: string | null, reloadKey?: string | number) {
+  const [data, setData] = useState<T | null>(null);
+  const [loading, setLoading] = useState<boolean>(Boolean(path));
+  const [error, setError] = useState<string | null>(null);
+  const [nonce, setNonce] = useState(0);
+
+  const reload = useCallback(() => setNonce((n) => n + 1), []);
+
+  useEffect(() => {
+    if (!path) {
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    apiRequest<T>(path)
+      .then((res) => {
+        if (!cancelled) setData(res.data);
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err instanceof Error ? err.message : 'Gagal memuat data.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [path, reloadKey, nonce]);
+
+  return { data, loading, error, reload, setData, setError };
 }

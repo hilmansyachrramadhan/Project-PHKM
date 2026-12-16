@@ -46,3 +46,22 @@
 select {
   padding-right: 2.25rem;
 }
+
+@keyframes wf-indeterminate {
+  0% {
+    transform: translateX(-100%);
+    width: 35%;
+  }
+  50% {
+    transform: translateX(65%);
+    width: 55%;
+  }
+  100% {
+    transform: translateX(280%);
+    width: 35%;
+  }
+}
+
+.wf-progress-bar {
+  animation: wf-indeterminate 1.15s ease-in-out infinite;
+}

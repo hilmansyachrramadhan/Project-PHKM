@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { KpiCard, LoadingOverlay, LoadingSpinner, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
@@ -21,7 +21,7 @@ export interface EmployeeItem {
 }
 
 export function EmployeesDirectoryPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [totalEmployees, setTotalEmployees] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
@@ -32,6 +32,7 @@ export function EmployeesDirectoryPage() {
   const [statusFilter, setStatusFilter] = useState('');
   const [selected, setSelected] = useState<EmployeeItem | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
@@ -48,6 +49,7 @@ export function EmployeesDirectoryPage() {
 
   const load = useCallback(async () => {
     setError(null);
+    setLoading(true);
     const params = new URLSearchParams();
     params.set('page', String(page));
     params.set('per_page', '20');
@@ -73,8 +75,10 @@ export function EmployeesDirectoryPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data karyawan.');
+    } finally {
+      setLoading(false);
     }
-  }, [page, search, branchFilter, statusFilter, activeTenant?.id]);
+  }, [page, search, branchFilter, statusFilter, scopeKey]);
 
   useEffect(() => {
     load();
@@ -135,7 +139,7 @@ export function EmployeesDirectoryPage() {
             type="text"
             placeholder="Cari nama, NIP, atau email..."
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="px-3 py-1.5 rounded border border-light-outline-variant text-sm w-full sm:w-64"
           />
           <div className="flex flex-wrap gap-2">
@@ -143,7 +147,7 @@ export function EmployeesDirectoryPage() {
               id="emp-branch-filter"
               name="branch_id"
               value={branchFilter}
-              onChange={(e) => setBranchFilter(e.target.value)}
+              onChange={(e) => { setBranchFilter(e.target.value); setPage(1); }}
               className="px-3 py-1.5 rounded border border-light-outline-variant text-sm"
             >
               <option value="">Semua Cabang</option>
@@ -155,17 +159,19 @@ export function EmployeesDirectoryPage() {
               id="emp-status-filter"
               name="status"
               value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
+              onChange={(e) => { setStatusFilter(e.target.value); setPage(1); }}
               className="px-3 py-1.5 rounded border border-light-outline-variant text-sm"
             >
               <option value="">Semua Status</option>
               <option value="active">active</option>
               <option value="probation">probation</option>
-              <option value="leave">leave</option>
+              <option value="resigned">resigned</option>
+              <option value="terminated">terminated</option>
             </select>
           </div>
         </div>
 
+        <LoadingOverlay active={loading && employees.length > 0} label="Memuat daftar karyawan...">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
@@ -203,7 +209,16 @@ export function EmployeesDirectoryPage() {
                   </td>
                 </tr>
               ))}
-              {employees.length === 0 && (
+              {loading && employees.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-10 text-center text-sm text-light-on-surface-variant">
+                    <div className="inline-flex items-center gap-2.5">
+                      <LoadingSpinner size="sm" />
+                      <span>Memuat direktori karyawan...</span>
+                    </div>
+                  </td>
+                </tr>
+              ) : employees.length === 0 && (
                 <tr>
                   <td colSpan={6} className="px-4 py-8 text-center text-sm text-light-on-surface-variant">
                     Tidak ada karyawan dalam filter atau scope akses Anda.
@@ -213,6 +228,7 @@ export function EmployeesDirectoryPage() {
             </tbody>
           </table>
         </div>
+        </LoadingOverlay>
 
         <div className="px-4 py-3 border-t border-light-outline-variant flex items-center justify-between text-xs text-light-on-surface-variant">
           <span>Menampilkan {employees.length} dari {totalEmployees} karyawan</span>

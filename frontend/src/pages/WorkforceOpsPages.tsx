@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { KpiCard, LoadingSpinner, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
 
 export function AttendancePage() {
-  const { hasPermission } = useAuth();
+  const { activeTenant, hasPermission } = useAuth();
   const [events, setEvents] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [showCorrect, setShowCorrect] = useState(false);
@@ -16,14 +16,14 @@ export function AttendancePage() {
     const q = statusFilter ? `?status=${statusFilter}` : '';
     const [attRes, empRes] = await Promise.all([
       apiRequest<any[]>(`/attendance${q}`),
-      apiRequest<any[]>('/employees'),
+      apiRequest<any[]>('/employees?per_page=100'),
     ]);
     setEvents(attRes.data);
     setEmployees(empRes.data);
     if (!form.employee_id && empRes.data[0]) {
       setForm((f) => ({ ...f, employee_id: String(empRes.data[0].id) }));
     }
-  }, [statusFilter]);
+  }, [statusFilter, activeTenant?.id]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
@@ -67,8 +67,20 @@ export function AttendancePage() {
           <option value="present">present</option>
           <option value="late">late</option>
           <option value="overtime">overtime</option>
+          <option value="absent">absent</option>
+          <option value="leave">leave</option>
         </select>
       </div>
+      <div className="mb-4 flex justify-end">
+        <select id="leave-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-1.5 rounded border border-light-outline-variant text-sm bg-white">
+          <option value="">Semua Status</option>
+          <option value="submitted">submitted</option>
+          <option value="approved">approved</option>
+          <option value="rejected">rejected</option>
+          <option value="cancelled">cancelled</option>
+        </select>
+      </div>
+
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
@@ -106,7 +118,7 @@ export function AttendancePage() {
           <div>
             <label htmlFor="corr-status" className="block text-xs font-semibold mb-1">Status</label>
             <select id="corr-status" value={form.status} onChange={(e) => setForm({ ...form, status: e.target.value })} className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm">
-              <option value="present">present</option><option value="late">late</option><option value="overtime">overtime</option>
+              <option value="present">present</option><option value="late">late</option><option value="overtime">overtime</option><option value="absent">absent</option><option value="leave">leave</option>
             </select>
           </div>
           <div><label htmlFor="corr-notes" className="block text-xs font-semibold mb-1">Alasan Koreksi</label><input id="corr-notes" required value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm" /></div>
@@ -117,10 +129,11 @@ export function AttendancePage() {
 }
 
 export function LeaveManagementPage() {
-  const { hasPermission } = useAuth();
+  const { activeTenant, hasPermission } = useAuth();
   const [requests, setRequests] = useState<any[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
+  const [statusFilter, setStatusFilter] = useState('');
   const [reviewItem, setReviewItem] = useState<any | null>(null);
   const [reviewNote, setReviewNote] = useState('');
   const [showAdd, setShowAdd] = useState(false);
@@ -128,9 +141,10 @@ export function LeaveManagementPage() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    const q = statusFilter ? `?status=${statusFilter}` : '';
     const [leaveRes, empRes] = await Promise.all([
-      apiRequest<{ requests: any[]; leave_types: any[] }>('/leaves'),
-      apiRequest<any[]>('/employees'),
+      apiRequest<{ requests: any[]; leave_types: any[] }>(`/leaves${q}`),
+      apiRequest<any[]>('/employees?per_page=100'),
     ]);
     setRequests(leaveRes.data.requests);
     setLeaveTypes(leaveRes.data.leave_types);
@@ -140,7 +154,7 @@ export function LeaveManagementPage() {
       employee_id: f.employee_id || String(empRes.data[0]?.id || ''),
       leave_type_id: f.leave_type_id || String(leaveRes.data.leave_types[0]?.id || ''),
     }));
-  }, []);
+  }, [statusFilter, activeTenant?.id]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
@@ -196,6 +210,16 @@ export function LeaveManagementPage() {
         <KpiCard label="Total Pengajuan" value={requests.length} />
         <KpiCard label="Menunggu Tinjauan" value={requests.filter((r) => r.status === 'submitted').length} tone="warning" />
         <KpiCard label="Disetujui" value={requests.filter((r) => r.status === 'approved').length} tone="success" />
+      </div>
+
+      <div className="mb-4 flex justify-end">
+        <select id="leave-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-1.5 rounded border border-light-outline-variant text-sm bg-white">
+          <option value="">Semua Status</option>
+          <option value="submitted">submitted</option>
+          <option value="approved">approved</option>
+          <option value="rejected">rejected</option>
+          <option value="cancelled">cancelled</option>
+        </select>
       </div>
 
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
@@ -416,7 +440,7 @@ function analyzeRangeWeekends(startIso: string, endIso: string): WeekendAnalysis
 }
 
 export function ShiftCalendarPage() {
-  const { hasPermission } = useAuth();
+  const { activeTenant, hasPermission } = useAuth();
   const canManage = hasPermission('hr.schedule.manage');
   const [scheduleData, setScheduleData] = useState<ScheduleResponse>({ employees: [], shifts: [], approved_leaves: [] });
   const [branches, setBranches] = useState<any[]>([]);
@@ -524,7 +548,7 @@ export function ShiftCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [range.start, range.end, page, branchId, workPattern, search]);
+  }, [range.start, range.end, page, branchId, workPattern, search, activeTenant?.id]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -936,7 +960,14 @@ export function ShiftCalendarPage() {
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
               {loading && scheduleData.employees.length === 0 ? (
-                <tr><td colSpan={dateColumns.length + 1} className="px-4 py-6 text-center text-light-on-surface-variant">Memuat kalender shift...</td></tr>
+                <tr>
+                  <td colSpan={dateColumns.length + 1} className="px-4 py-8 text-center text-light-on-surface-variant">
+                    <div className="inline-flex items-center gap-2.5">
+                      <LoadingSpinner size="sm" />
+                      <span>Memuat kalender shift...</span>
+                    </div>
+                  </td>
+                </tr>
               ) : scheduleData.employees.length === 0 ? (
                 <tr><td colSpan={dateColumns.length + 1} className="px-4 py-6 text-center text-light-on-surface-variant">Tidak ada karyawan yang sesuai filter.</td></tr>
               ) : (

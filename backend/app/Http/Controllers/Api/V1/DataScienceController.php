@@ -53,6 +53,7 @@ class DataScienceController extends Controller
 
         return $this->runDsEndpoint($request, '/v1/forecast/payroll', 'payroll_cost', [
             'horizon_months' => min(max((int) $request->input('horizon_months', 4), 1), 6),
+            'region' => $request->input('region') ?: null,
             'historical_payroll_total' => $latestGross,
         ]);
     }
@@ -72,7 +73,8 @@ class DataScienceController extends Controller
     public function productivityForecast(Request $request)
     {
         return $this->runDsEndpoint($request, '/v1/predictions/productivity_forecast', 'productivity_forecast', [
-            'horizon_days' => 90,
+            'horizon_days' => min(max((int) $request->input('horizon_days', 90), 30), 180),
+            'region' => $request->input('region') ?: null,
         ]);
     }
 
@@ -100,12 +102,36 @@ class DataScienceController extends Controller
             ->all();
 
         return $this->runDsEndpoint($request, '/v1/predictions/branch_performance', 'branch_performance', [
-            'horizon_days' => 90,
+            'horizon_days' => min(max((int) $request->input('horizon_days', 90), 30), 180),
+            'region' => $request->input('region') ?: null,
         ], false, ['historical_monthly_performance' => $monthlyPerf]);
     }
 
     public function segmentation(Request $request)
     {
+        if ($request->boolean('all_tenants') && !$this->tenantContext->isCrossTenantPlatformAdmin()) {
+            return ApiResponse::error('FORBIDDEN', 'Hanya platform_superadmin yang dapat menjalankan segmentasi seluruh PT.', 403);
+        }
+
+        $allTenants = $request->boolean('all_tenants') || $this->tenantContext->isAllTenantsScope();
+        if ($allTenants) {
+            $tenantId = $this->tenantContext->id();
+            $empRows = $this->buildAllTenantsEmployeesPayload();
+            $payload = [
+                'tenant_id' => $tenantId,
+                'n_clusters' => min(max((int) $request->input('n_clusters', 4), 2), 6),
+                'branches' => $this->buildAllTenantsBranchesPayload(),
+                'employees' => $empRows,
+            ];
+            try {
+                $dsResult = $this->dsClient->post('/v1/segmentation', $payload);
+            } catch (\Throwable $e) {
+                return ApiResponse::error('INTEGRATION_FAILED', 'Layanan Python Data Science Engine belum merespons: '.$e->getMessage(), 503);
+            }
+            $dsResult['tenant_scope'] = 'Seluruh PT (Konsolidasi)';
+            return ApiResponse::success($dsResult);
+        }
+
         return $this->runDsEndpoint($request, '/v1/segmentation', 'workforce_segmentation', [
             'n_clusters' => min(max((int) $request->input('n_clusters', 4), 2), 6),
         ], true);
@@ -115,22 +141,31 @@ class DataScienceController extends Controller
     {
         $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
 
         $empQuery = Employee::query();
-        $this->scope->applyScope($empQuery, $user, $tenantId);
+        if (!$allTenants) {
+            $this->scope->applyScope($empQuery, $user, $tenantId);
+        }
         $empCount = $empQuery->count();
 
         $attQuery = AttendanceEvent::query();
-        $this->scope->applyScope($attQuery, $user, $tenantId, '', 'branch_id', null, null);
+        if (!$allTenants) {
+            $this->scope->applyScope($attQuery, $user, $tenantId, '', 'branch_id', null, null);
+        }
         $attCount = $attQuery->count();
-        $warehouseDemandCount = DB::table('ds_workforce_demand_history')->where('tenant_id', $tenantId)->count();
-        $warehouseBranchCount = DB::table('ds_branch_monthly_performance')->where('tenant_id', $tenantId)->count();
+        $warehouseDemandCount = DB::table('ds_workforce_demand_history')
+            ->when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->count();
+        $warehouseBranchCount = DB::table('ds_branch_monthly_performance')
+            ->when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->count();
 
-        $models = ModelRegistry::where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))
+        $models = ModelRegistry::when(!$allTenants, fn ($q) => $q->where(fn ($mq) => $mq->whereNull('tenant_id')->orWhere('tenant_id', $tenantId)))
             ->orderBy('id')
             ->get();
 
-        $recentPredictions = PredictionRun::where('tenant_id', $tenantId)
+        $recentPredictions = PredictionRun::when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
             ->orderByDesc('id')
             ->limit(6)
             ->get(['id', 'job_id', 'model_key', 'model_version', 'status', 'created_at']);
@@ -195,15 +230,20 @@ class DataScienceController extends Controller
     {
         $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
 
-        $branchesPayload = $this->buildScopedBranchesPayload($user, $tenantId);
+        $branchesPayload = $allTenants
+            ? $this->buildAllTenantsBranchesPayload()
+            : $this->buildScopedBranchesPayload($user, $tenantId);
         $payload = array_merge([
             'tenant_id' => $tenantId,
             'branches' => $branchesPayload,
         ], $extraPayload);
 
         if ($includeEmployees) {
-            $payload['employees'] = $this->buildScopedEmployeesPayload($user, $tenantId);
+            $payload['employees'] = $allTenants
+                ? $this->buildAllTenantsEmployeesPayload()
+                : $this->buildScopedEmployeesPayload($user, $tenantId);
         }
 
         try {
@@ -279,6 +319,49 @@ class DataScienceController extends Controller
         })->values()->all();
     }
 
+    private function buildAllTenantsBranchesPayload(): array
+    {
+        $tenants = DB::table('tenants')->where('status', 'active')->pluck('code', 'id');
+        $branches = Branch::query()
+            ->whereIn('tenant_id', $tenants->keys())
+            ->withCount('employees')
+            ->orderBy('tenant_id')
+            ->orderBy('id')
+            ->get();
+
+        $attByBranch = AttendanceEvent::whereIn('tenant_id', $tenants->keys())
+            ->selectRaw("branch_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_cnt, COUNT(*) as total_cnt")
+            ->groupBy('branch_id')
+            ->get()
+            ->keyBy('branch_id');
+
+        $payrollByBranch = Employee::whereIn('tenant_id', $tenants->keys())
+            ->selectRaw('branch_id, COALESCE(SUM(base_salary), 0) as payroll_sum')
+            ->groupBy('branch_id')
+            ->pluck('payroll_sum', 'branch_id');
+
+        return $branches->map(function (Branch $b) use ($attByBranch, $payrollByBranch, $tenants) {
+            $att = $attByBranch->get($b->id);
+            $otMins = (float) ($att->ot_mins ?? 0);
+            $lateCnt = (int) ($att->late_cnt ?? 0);
+            $totalCnt = max((int) ($att->total_cnt ?? 0), 1);
+            $tCode = $tenants->get($b->tenant_id, "PT{$b->tenant_id}");
+
+            return [
+                'branch_id' => $b->id,
+                'branch_name' => "[{$tCode}] {$b->name}",
+                'city' => $b->city,
+                'region' => $b->region,
+                'headcount' => max((int) $b->employees_count, 1),
+                'kpi_score' => (float) $b->kpi_score,
+                'overtime_minutes' => $otMins,
+                'late_events' => $lateCnt,
+                'attendance_rate' => round(max(60.0, 100.0 - ($lateCnt / $totalCnt) * 100.0), 1),
+                'monthly_payroll_idr' => (float) ($payrollByBranch->get($b->id) ?? 0),
+            ];
+        })->values()->all();
+    }
+
     private function buildScopedEmployeesPayload($user, int $tenantId): array
     {
         $empQuery = Employee::query()->with('branch:id,name,kpi_score');
@@ -300,6 +383,50 @@ class DataScienceController extends Controller
                 'employee_id' => $e->id,
                 'full_name' => $e->full_name,
                 'branch_name' => $e->branch?->name ?? '-',
+                'tenure_months' => (float) $tenureMonths,
+                'overtime_hours_month' => round($otMins / 60.0, 2),
+                'late_count' => $lateCnt,
+                'kpi_score' => (float) ($e->branch?->kpi_score ?? 85.0),
+                'base_salary' => (float) $e->base_salary,
+                'work_pattern' => $e->work_pattern,
+            ];
+        })->values()->all();
+    }
+
+    private function buildAllTenantsEmployeesPayload(): array
+    {
+        $tenants = DB::table('tenants')->where('status', 'active')->orderBy('id')->get(['id', 'code']);
+        $tenantCodes = $tenants->pluck('code', 'id');
+        $employees = collect();
+        foreach ($tenants as $t) {
+            $batch = Employee::query()
+                ->where('tenant_id', $t->id)
+                ->with('branch:id,name,kpi_score')
+                ->whereIn('status', ['active', 'probation'])
+                ->orderBy('id')
+                ->limit(25)
+                ->get();
+            $employees = $employees->merge($batch);
+        }
+
+        $empIds = $employees->pluck('id')->all();
+        $attByEmp = empty($empIds) ? collect() : AttendanceEvent::whereIn('employee_id', $empIds)
+            ->selectRaw("employee_id, COALESCE(SUM(overtime_minutes), 0) as ot_mins, SUM(CASE WHEN status = 'late' THEN 1 ELSE 0 END) as late_cnt")
+            ->groupBy('employee_id')
+            ->get()
+            ->keyBy('employee_id');
+
+        return $employees->map(function (Employee $e) use ($attByEmp, $tenantCodes) {
+            $att = $attByEmp->get($e->id);
+            $otMins = (float) ($att->ot_mins ?? 0);
+            $lateCnt = (int) ($att->late_cnt ?? 0);
+            $tenureMonths = $e->joined_at ? max(1, (int) $e->joined_at->diffInMonths(now())) : 12;
+            $tCode = $tenantCodes[$e->tenant_id] ?? "PT{$e->tenant_id}";
+
+            return [
+                'employee_id' => $e->id,
+                'full_name' => $e->full_name,
+                'branch_name' => "[{$tCode}] " . ($e->branch?->name ?? '-'),
                 'tenure_months' => (float) $tenureMonths,
                 'overtime_hours_month' => round($otMins / 60.0, 2),
                 'late_count' => $lateCnt,

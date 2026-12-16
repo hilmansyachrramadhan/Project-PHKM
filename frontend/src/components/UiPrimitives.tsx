@@ -51,11 +51,11 @@ export function KpiCard({
 export function StatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   let cls = 'bg-light-surface-container text-light-on-surface';
-  if (['active', 'approved', 'paid', 'sent', 'connected', 'committed', 'published', 'present'].includes(normalized)) {
+  if (['active', 'approved', 'paid', 'sent', 'connected', 'committed', 'published', 'present', 'rendah', 'positif', 'optimal', 'sehat', 'normal'].includes(normalized)) {
     cls = 'bg-light-success-container text-light-success';
-  } else if (['submitted', 'under_review', 'prepared', 'calculated', 'validated', 'warning', 'late', 'draft'].includes(normalized)) {
+  } else if (['submitted', 'under_review', 'prepared', 'calculated', 'validated', 'warning', 'late', 'draft', 'sedang', 'waspada', 'perlu perhatian', 'perlu intervensi', 'pantau', 'pantauan'].includes(normalized)) {
     cls = 'bg-light-warning-container text-light-warning';
-  } else if (['rejected', 'inactive', 'error', 'disconnected', 'absent'].includes(normalized)) {
+  } else if (['rejected', 'inactive', 'error', 'disconnected', 'absent', 'kritis', 'tinggi'].includes(normalized)) {
     cls = 'bg-light-error-container text-light-error';
   }
 
@@ -132,5 +132,114 @@ export function AccessDeniedState({ permission }: { permission?: string }) {
         </div>
       )}
     </div>
+  );
+}
+
+/** Circular animated loading spinner using Tailwind border spin. */
+export function LoadingSpinner({
+  size = 'md',
+  className = '',
+}: {
+  size?: 'xs' | 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
+  const dims = {
+    xs: 'w-3.5 h-3.5 border-2',
+    sm: 'w-4 h-4 border-2',
+    md: 'w-6 h-6 border-[2.5px]',
+    lg: 'w-9 h-9 border-[3px]',
+  }[size];
+
+  return (
+    <span
+      role="status"
+      aria-label="Memuat"
+      className={`inline-block rounded-full border-light-secondary/25 border-t-light-secondary animate-spin shrink-0 ${dims} ${className}`}
+    />
+  );
+}
+
+/** Initial loading card with spinner and shimmer skeleton rows. */
+export function LoadingPanel({
+  label = 'Memuat data...',
+  rows = 3,
+}: {
+  label?: string;
+  rows?: number;
+}) {
+  return (
+    <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-6 space-y-5">
+      <div className="flex items-center gap-3 text-sm font-medium text-light-on-surface">
+        <LoadingSpinner size="md" />
+        <span>{label}</span>
+      </div>
+      <div className="grid sm:grid-cols-3 gap-3 animate-pulse">
+        {Array.from({ length: 3 }).map((_, idx) => (
+          <div key={idx} className="h-20 rounded-lg bg-light-surface-container-low border border-light-outline-variant/60 p-3.5 space-y-2.5">
+            <div className="h-2.5 w-24 rounded bg-light-surface-container" />
+            <div className="h-5 w-32 rounded bg-light-surface-container" />
+          </div>
+        ))}
+      </div>
+      <div className="space-y-2.5 animate-pulse">
+        {Array.from({ length: rows }).map((_, idx) => (
+          <div key={idx} className="h-10 rounded-lg bg-light-surface-container-low" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Wraps active content with a subtle fade and sticky spinner pill while data refreshes. */
+export function LoadingOverlay({
+  active,
+  label = 'Memperbarui data...',
+  children,
+}: {
+  active: boolean;
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative">
+      {active && (
+        <div className="sticky top-20 z-10 flex justify-center pointer-events-none h-0 overflow-visible">
+          <div className="mt-2 inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-light-surface-container-lowest/95 backdrop-blur border border-light-secondary/40 shadow-md text-xs font-semibold text-light-primary">
+            <LoadingSpinner size="sm" />
+            <span>{label}</span>
+          </div>
+        </div>
+      )}
+      <div className={`transition-opacity duration-150 ${active ? 'opacity-55 pointer-events-none' : 'opacity-100'}`}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** Handles both initial skeleton loading and non-destructive refresh overlay. */
+export function DataLoadFrame({
+  loading,
+  hasData,
+  loadingLabel = 'Memuat data...',
+  refreshLabel = 'Memperbarui data...',
+  children,
+}: {
+  loading: boolean;
+  hasData: boolean;
+  loadingLabel?: string;
+  refreshLabel?: string;
+  children: ReactNode;
+}) {
+  if (loading && !hasData) {
+    return <LoadingPanel label={loadingLabel} />;
+  }
+  if (!hasData) {
+    return null;
+  }
+  return (
+    <LoadingOverlay active={loading} label={refreshLabel}>
+      {children}
+    </LoadingOverlay>
   );
 }

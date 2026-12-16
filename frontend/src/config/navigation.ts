@@ -15,13 +15,13 @@ export const NAV_ITEMS: NavRouteItem[] = [
   { path: '/intelijen-cabang', label: 'Intelijen Cabang', group: 'Pusat Intelijen', icon: 'apartment', stitchSlug: 'intelijen_cabang_organisasi_workforce_360', permission: 'analytics.dashboard.view' },
   { path: '/akar-masalah-cabang', label: 'Akar Masalah Cabang', group: 'Pusat Intelijen', icon: 'troubleshoot', stitchSlug: 'analisis_akar_masalah_cabang_workforce_360', permission: 'analytics.dashboard.view' },
   { path: '/analis-ai', label: 'Analis Data AI', group: 'Pusat Intelijen', icon: 'chat_spark', stitchSlug: 'analis_data_ai_workforce_360', permission: 'analytics.dashboard.view' },
-  { path: '/deteksi-anomali', label: 'Deteksi Anomali', group: 'Pusat Intelijen', icon: 'warning', stitchSlug: 'deteksi_anomali_operasional_workforce_360', permission: 'analytics.dashboard.view' },
-  { path: '/prediksi-turnover', label: 'Prediksi Turnover', group: 'Pusat Intelijen', icon: 'person_off', stitchSlug: 'prediksi_turnover_karyawan_workforce_360', permission: 'hr.performance.view' },
-  { path: '/peramalan-sdm', label: 'Peramalan Kebutuhan SDM', group: 'Pusat Intelijen', icon: 'groups_2', stitchSlug: 'peramalan_kebutuhan_sdm_workforce_360', permission: 'hr.performance.view' },
-  { path: '/peramalan-gaji', label: 'Peramalan Biaya Gaji', group: 'Pusat Intelijen', icon: 'payments', stitchSlug: 'peramalan_biaya_penggajian_workforce_360', permission: 'finance.payroll.view' },
-  { path: '/peramalan-produktivitas', label: 'Peramalan Produktivitas', group: 'Pusat Intelijen', icon: 'trending_up', stitchSlug: 'peramalan_produktivitas_workforce_360', permission: 'analytics.dashboard.view' },
-  { path: '/prediksi-kinerja-cabang', label: 'Prediksi Kinerja Cabang', group: 'Pusat Intelijen', icon: 'query_stats', stitchSlug: 'prediksi_kinerja_cabang_workforce_360', permission: 'analytics.dashboard.view' },
-  { path: '/segmentasi-tenaga-kerja', label: 'Segmentasi Tenaga Kerja', group: 'Pusat Intelijen', icon: 'bubble_chart', stitchSlug: 'segmentasi_tenaga_kerja_workforce_360', permission: 'hr.performance.view' },
+  { path: '/deteksi-anomali', label: 'Deteksi Anomali', group: 'Pusat Intelijen', icon: 'warning', stitchSlug: 'deteksi_anomali_operasional_workforce_360', permission: 'admin.system.manage' },
+  { path: '/prediksi-turnover', label: 'Prediksi Turnover', group: 'Pusat Intelijen', icon: 'person_off', stitchSlug: 'prediksi_turnover_karyawan_workforce_360', permission: 'admin.system.manage' },
+  { path: '/peramalan-sdm', label: 'Peramalan Kebutuhan SDM', group: 'Pusat Intelijen', icon: 'groups_2', stitchSlug: 'peramalan_kebutuhan_sdm_workforce_360', permission: 'admin.system.manage' },
+  { path: '/peramalan-gaji', label: 'Peramalan Biaya Gaji', group: 'Pusat Intelijen', icon: 'payments', stitchSlug: 'peramalan_biaya_penggajian_workforce_360', permission: 'admin.system.manage' },
+  { path: '/peramalan-produktivitas', label: 'Peramalan Produktivitas', group: 'Pusat Intelijen', icon: 'trending_up', stitchSlug: 'peramalan_produktivitas_workforce_360', permission: 'admin.system.manage' },
+  { path: '/prediksi-kinerja-cabang', label: 'Prediksi Kinerja Cabang', group: 'Pusat Intelijen', icon: 'query_stats', stitchSlug: 'prediksi_kinerja_cabang_workforce_360', permission: 'admin.system.manage' },
+  { path: '/segmentasi-tenaga-kerja', label: 'Segmentasi Tenaga Kerja', group: 'Pusat Intelijen', icon: 'bubble_chart', stitchSlug: 'segmentasi_tenaga_kerja_workforce_360', permission: 'admin.system.manage' },
 
   // Tenaga Kerja (#4, #20, #26, #9, #22, #14, #12, #8, #11)
   { path: '/karyawan', label: 'Direktori Karyawan', group: 'Tenaga Kerja', icon: 'groups', stitchSlug: 'direktori_karyawan_workforce_360', permission: 'hr.employee.view' },
@@ -40,12 +40,12 @@ export const NAV_ITEMS: NavRouteItem[] = [
   { path: '/slip-gaji', label: 'Manajemen Slip Gaji', group: 'Penggajian & Keuangan', icon: 'description', stitchSlug: 'manajemen_slip_gaji_workforce_360', permission: 'finance.payroll.view' },
 
   // Master Data
-  { path: '/master-data', label: 'Master Data Menu & Inti', group: 'Master Data', icon: 'dataset', stitchSlug: 'master_data', permission: 'hr.organization.view' },
-  { path: '/master-karyawan', label: 'Master Data Karyawan', group: 'Master Data', icon: 'badge', stitchSlug: 'master_karyawan', permission: 'hr.employee.view' },
+  { path: '/master-data', label: 'Master Data Menu & Inti', group: 'Master Data', icon: 'dataset', stitchSlug: 'master_data', permission: 'admin.system.manage' },
+  { path: '/master-karyawan', label: 'Master Data Karyawan', group: 'Master Data', icon: 'badge', stitchSlug: 'master_karyawan', permission: 'admin.system.manage' },
 
   // Platform Data & ML (#6, #27, #5, #13)
   { path: '/integrasi-api', label: 'Integrasi & Koneksi API', group: 'Platform Data & ML', icon: 'sync', stitchSlug: 'integrasi_data_koneksi_api_workforce_360', permission: 'admin.system.manage' },
-  { path: '/wizard-impor', label: 'Wizard Impor Data', group: 'Platform Data & ML', icon: 'upload_file', stitchSlug: 'wizard_impor_kualitas_data_workforce_360', permission: 'hr.employee.create' },
+  { path: '/wizard-impor', label: 'Wizard Impor Data', group: 'Platform Data & ML', icon: 'upload_file', stitchSlug: 'wizard_impor_kualitas_data_workforce_360', permission: 'admin.system.manage' },
   { path: '/gudang-data', label: 'Gudang Data & Feature Store', group: 'Platform Data & ML', icon: 'database', stitchSlug: 'gudang_data_feature_store_model_registry_workforce_360', permission: 'admin.system.manage' },
   { path: '/pemantauan-model', label: 'Pemantauan Model ML', group: 'Platform Data & ML', icon: 'model_training', stitchSlug: 'pemantauan_model_ml_workforce_360', permission: 'admin.system.manage' },
 

@@ -21,6 +21,7 @@ interface Department {
 }
 
 export function OrganizationStructurePage() {
+  const { scopeKey } = useAuth();
   const [branches, setBranches] = useState<Branch[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
   const [selectedDept, setSelectedDept] = useState<Department | null>(null);
@@ -31,7 +32,7 @@ export function OrganizationStructurePage() {
       setDepartments(res.data.departments);
       setSelectedDept(res.data.departments[0] || null);
     });
-  }, []);
+  }, [scopeKey]);
 
   return (
     <div>
@@ -95,14 +96,14 @@ export function OrganizationStructurePage() {
 }
 
 export function PositionsPage() {
-  const { hasPermission } = useAuth();
+  const { activeTenant, hasPermission } = useAuth();
   const [positions, setPositions] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ code: '', title: '', job_family: 'Operasional', job_level: 'L4', headcount_target: '2', base_salary_min: '8000000', base_salary_max: '12000000' });
   const [error, setError] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/positions').then((r) => setPositions(r.data)).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [activeTenant?.id]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -181,10 +182,11 @@ export function PositionsPage() {
 }
 
 export function RecruitmentPage() {
+  const { activeTenant } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   useEffect(() => {
     apiRequest<any[]>('/requisitions').then((r) => setItems(r.data));
-  }, []);
+  }, [activeTenant?.id]);
 
   return (
     <div>
@@ -217,10 +219,11 @@ export function RecruitmentPage() {
 }
 
 export function TrainingPage() {
+  const { activeTenant } = useAuth();
   const [courses, setCourses] = useState<any[]>([]);
   useEffect(() => {
     apiRequest<any[]>('/trainings').then((r) => setCourses(r.data));
-  }, []);
+  }, [activeTenant?.id]);
 
   return (
     <div>

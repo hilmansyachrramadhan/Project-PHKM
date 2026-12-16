@@ -27,6 +27,31 @@ class OrganizationController extends Controller
     {
         $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+
+        if ($allTenants) {
+            $tenantCodes = \App\Models\Tenant::where('status', 'active')->pluck('code', 'id');
+            $branches = Branch::whereIn('tenant_id', $tenantCodes->keys())
+                ->withCount('employees')
+                ->orderBy('tenant_id')
+                ->orderBy('id')
+                ->get()
+                ->map(function (Branch $b) use ($tenantCodes) {
+                    $b->name = '['.($tenantCodes[$b->tenant_id] ?? "PT{$b->tenant_id}").'] '.$b->name;
+                    return $b;
+                });
+            $departments = Department::whereIn('tenant_id', $tenantCodes->keys())
+                ->with('branch:id,name,code')
+                ->orderBy('tenant_id')
+                ->orderBy('id')
+                ->get();
+
+            return ApiResponse::success([
+                'branches' => $branches,
+                'departments' => $departments,
+            ]);
+        }
+
         $scopes = $this->scope->scopesFor($user, $tenantId);
 
         $branchQuery = Branch::where('tenant_id', $tenantId)->withCount('employees');

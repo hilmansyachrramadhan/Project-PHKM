@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserDataScope;
 use App\Services\AuditLogger;
@@ -25,47 +26,77 @@ class AdminRbacController extends Controller
         private AuditLogger $audit,
     ) {}
 
-    public function summary()
+    private function guardAllTenants(Request $request): ?\Illuminate\Http\JsonResponse
     {
+        if ($request->boolean('all_tenants') && !$this->tenantContext->isCrossTenantPlatformAdmin()) {
+            return ApiResponse::error('FORBIDDEN', 'Hanya platform_superadmin yang dapat memuat data seluruh PT.', 403);
+        }
+
+        return null;
+    }
+
+    public function summary(Request $request)
+    {
+        if ($err = $this->guardAllTenants($request)) {
+            return $err;
+        }
         $tenantId = $this->tenantContext->id();
+        $allTenants = $request->boolean('all_tenants') || $this->tenantContext->isAllTenantsScope();
 
         $activeUsers = User::where('status', 'active')
-            ->whereHas('tenants', fn ($q) => $q->where('tenants.id', $tenantId)->where('user_tenant_memberships.status', 'active'))
+            ->when(!$allTenants, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->where('tenants.id', $tenantId)->where('user_tenant_memberships.status', 'active')))
             ->count();
 
         $usersWithoutRole = DB::table('user_tenant_memberships as m')
-            ->leftJoin('user_roles as ur', function ($join) use ($tenantId) {
-                $join->on('ur.user_id', '=', 'm.user_id')->where('ur.tenant_id', '=', $tenantId);
+            ->leftJoin('user_roles as ur', function ($join) {
+                $join->on('ur.user_id', '=', 'm.user_id')->on('ur.tenant_id', '=', 'm.tenant_id');
             })
-            ->where('m.tenant_id', $tenantId)
+            ->when(!$allTenants, fn ($q) => $q->where('m.tenant_id', $tenantId))
             ->where('m.status', 'active')
             ->whereNull('ur.id')
             ->count();
 
-        $rolesCount = Role::where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))->count();
+        $rolesCount = Role::when(!$allTenants, fn ($q) => $q->where(fn ($rq) => $rq->whereNull('tenant_id')->orWhere('tenant_id', $tenantId)))->count();
         $permissionsCount = Permission::count();
-        $recentLogs = AuditLog::where('tenant_id', $tenantId)->with('actor:id,name,email')->orderByDesc('id')->limit(8)->get();
+        $tenantCodes = Tenant::pluck('code', 'id');
+        $recentLogs = AuditLog::when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->with('actor:id,name,email')
+            ->orderByDesc('id')
+            ->limit(8)
+            ->get()
+            ->map(function (AuditLog $log) use ($tenantCodes) {
+                $arr = $log->toArray();
+                $arr['tenant_code'] = $tenantCodes[$log->tenant_id] ?? null;
+                return $arr;
+            });
 
         return ApiResponse::success([
             'active_users' => $activeUsers,
             'roles_count' => $rolesCount,
             'permissions_count' => $permissionsCount,
             'users_without_role' => $usersWithoutRole,
+            'tenants_count' => $allTenants ? Tenant::where('status', 'active')->count() : 1,
             'recent_logs' => $recentLogs,
         ]);
     }
 
-    public function users()
+    public function users(Request $request)
     {
+        if ($err = $this->guardAllTenants($request)) {
+            return $err;
+        }
         $tenantId = $this->tenantContext->id();
+        $allTenants = $request->boolean('all_tenants') || $this->tenantContext->isAllTenantsScope();
 
         $users = User::query()
-            ->whereHas('tenants', fn ($q) => $q->where('tenants.id', $tenantId))
+            ->when(!$allTenants, fn ($q) => $q->whereHas('tenants', fn ($tq) => $tq->where('tenants.id', $tenantId)))
             ->with([
-                'roles' => fn ($q) => $q->wherePivot('tenant_id', $tenantId),
-                'dataScopes' => fn ($q) => $q->where('tenant_id', $tenantId),
+                'tenants:id,code,name',
+                'roles' => fn ($q) => $allTenants ? $q : $q->wherePivot('tenant_id', $tenantId),
+                'dataScopes' => fn ($q) => $allTenants ? $q : $q->where('tenant_id', $tenantId),
             ])
             ->orderBy('id')
+            ->limit($allTenants ? 300 : 500)
             ->get()
             ->map(fn (User $u) => [
                 'id' => $u->id,
@@ -74,6 +105,7 @@ class AdminRbacController extends Controller
                 'status' => $u->status,
                 'last_login_at' => $u->last_login_at,
                 'role' => $u->roles->first(),
+                'tenant_codes' => $u->tenants->pluck('code')->unique()->values()->all(),
                 'data_scopes' => $u->dataScopes,
             ]);
 
@@ -259,8 +291,13 @@ class AdminRbacController extends Controller
 
     public function auditLogs(Request $request)
     {
+        if ($err = $this->guardAllTenants($request)) {
+            return $err;
+        }
         $tenantId = $this->tenantContext->id();
-        $query = AuditLog::where('tenant_id', $tenantId)->with('actor:id,name,email');
+        $allTenants = $request->boolean('all_tenants') || $this->tenantContext->isAllTenantsScope();
+        $query = AuditLog::when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
+            ->with('actor:id,name,email');
 
         if ($request->filled('action')) {
             $query->where('action', 'like', '%'.$request->input('action').'%');
@@ -269,9 +306,15 @@ class AdminRbacController extends Controller
             $query->where('resource_type', $request->input('resource_type'));
         }
 
+        $tenantCodes = Tenant::pluck('code', 'id');
         $paginator = $query->orderByDesc('id')->paginate(30);
+        $items = collect($paginator->items())->map(function (AuditLog $log) use ($tenantCodes) {
+            $arr = $log->toArray();
+            $arr['tenant_code'] = $tenantCodes[$log->tenant_id] ?? null;
+            return $arr;
+        });
 
-        return ApiResponse::success($paginator->items(), [
+        return ApiResponse::success($items, [
             'page' => $paginator->currentPage(),
             'per_page' => $paginator->perPage(),
             'total' => $paginator->total(),

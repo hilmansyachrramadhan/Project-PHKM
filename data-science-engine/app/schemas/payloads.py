@@ -43,6 +43,7 @@ class AnomalyRequest(BaseModel):
 class PredictionRequest(BaseModel):
     tenant_id: int
     horizon_days: int = Field(default=90, ge=7, le=365)
+    region: str | None = None
     branches: list[BranchRecord] = Field(default_factory=list)
     employees: list[EmployeeMetricRecord] = Field(default_factory=list)
 

@@ -167,9 +167,11 @@ def forecast_workforce(req: ForecastRequest) -> dict:
 
 
 def forecast_payroll(req: ForecastRequest) -> dict:
-    base_total = req.historical_payroll_total or sum(b.monthly_payroll_idr for b in req.branches)
+    branches = [b for b in req.branches if not req.region or b.region == req.region]
+    branch_payroll = sum(b.monthly_payroll_idr for b in branches)
+    base_total = branch_payroll if req.region else (req.historical_payroll_total or branch_payroll)
     if base_total <= 0:
-        base_total = float(sum(b.headcount for b in req.branches) * 11_000_000)
+        base_total = float(sum(b.headcount for b in branches) * 11_000_000)
 
     hist_months = ["Jul", "Agu", "Sep", "Okt", "Nov", "Des"]
     hist_vals = [round(base_total * (0.93 + 0.014 * i), 2) for i in range(6)]
@@ -218,6 +220,8 @@ def detect_anomalies(req: AnomalyRequest) -> dict:
     # Robust Z-score + IsolationForest when >= 3 rows
     ot_mean = float(np.mean(df["overtime_minutes"]))
     ot_std = float(np.std(df["overtime_minutes"])) or 1.0
+    late_mean = float(np.mean(df["late_events"]))
+    late_std = float(np.std(df["late_events"])) or 1.0
 
     iso_preds = np.ones(len(df), dtype=int)
     if len(df) >= 3:
@@ -227,19 +231,30 @@ def detect_anomalies(req: AnomalyRequest) -> dict:
     anomalies = []
     for idx, row in df.iterrows():
         z_ot = round((float(row["overtime_minutes"]) - ot_mean) / ot_std, 2)
-        is_outlier = (iso_preds[idx] == -1) or (z_ot >= 1.0) or (float(row["kpi_score"]) < 82.0) or (int(row["late_events"]) > 0)
+        z_late = round((float(row["late_events"]) - late_mean) / late_std, 2)
+        kpi_val = float(row["kpi_score"])
+        is_outlier = (iso_preds[idx] == -1) or (z_ot >= 1.0) or (z_late >= 1.0) or (kpi_val < 84.0)
         if not is_outlier:
             continue
 
-        severity = "Kritis" if (z_ot >= 1.2 or float(row["kpi_score"]) < 80.0) else "Sedang"
+        severity = "Kritis" if (z_ot >= 1.2 or z_late >= 1.2 or kpi_val < 80.0) else "Sedang"
+        if z_ot >= 1.0 and z_ot >= z_late:
+            atype = "Lonjakan Lembur & Beban Kerja"
+        elif z_late >= 1.0:
+            atype = "Lonjakan Keterlambatan Shift"
+        elif kpi_val < 84.0:
+            atype = "Penurunan Indeks KPI Cabang"
+        else:
+            atype = "Outlier Multi-Metrik (IsolationForest)"
+
         anomalies.append({
             "branch_id": int(row["branch_id"]),
             "location": row["branch_name"],
-            "type": "Lonjakan Lembur & Tekanan KPI" if row["overtime_minutes"] > 0 else "Keterlambatan / Penurunan KPI",
+            "type": atype,
             "z_score": z_ot,
-            "kpi_score": float(row["kpi_score"]),
+            "kpi_score": kpi_val,
             "overtime_minutes": float(row["overtime_minutes"]),
-            "explanation": f"Deviasi lembur {z_ot:+.2f} SD dengan skor KPI {row['kpi_score']} — sinyal investigasi operasional (bukan tuduhan pelanggaran).",
+            "explanation": f"Deviasi lembur {z_ot:+.2f} SD, keterlambatan {z_late:+.2f} SD, KPI {kpi_val} — sinyal investigasi operasional (bukan tuduhan pelanggaran).",
             "severity": severity,
         })
 
@@ -298,9 +313,11 @@ def predict_model(model_key: str, req: PredictionRequest) -> dict:
         }
 
     if model_key == "branch_performance":
+        branches = [b for b in req.branches if not req.region or b.region == req.region]
         items = []
-        for b in req.branches:
-            momentum = -1.8 if b.overtime_minutes > 120 else 1.6
+        horizon_scale = max(0.5, req.horizon_days / 90.0)
+        for b in branches:
+            momentum = (-1.8 if b.overtime_minutes > 120 else 1.6) * horizon_scale
             predicted = round(min(99.0, max(55.0, b.kpi_score + momentum)), 1)
             items.append({
                 "branch_id": b.branch_id,
@@ -319,7 +336,8 @@ def predict_model(model_key: str, req: PredictionRequest) -> dict:
         }
 
     # Default: productivity_forecast
-    avg_kpi = sum(b.kpi_score for b in req.branches) / max(len(req.branches), 1) if req.branches else 85.0
+    branches = [b for b in req.branches if not req.region or b.region == req.region]
+    avg_kpi = sum(b.kpi_score for b in branches) / max(len(branches), 1) if branches else 85.0
     hist_months = ["Agu", "Sep", "Okt", "Nov", "Des"]
     hist_vals = [round(avg_kpi - 1.2 + 0.3 * i, 1) for i in range(5)]
     future = ["Jan*", "Feb*", "Mar*"]

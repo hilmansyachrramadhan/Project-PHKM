@@ -31,9 +31,13 @@ interface AuthState {
   context: UserContextInfo | null;
   menus: NavRouteItem[];
   loading: boolean;
+  isPlatformSuperadmin: boolean;
+  allTenantsMode: boolean;
+  scopeKey: string | number;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   switchTenant: (tenantId: number) => Promise<void>;
+  switchToAllTenants: () => Promise<void>;
   refreshMe: () => Promise<void>;
   refreshMenus: () => Promise<void>;
   hasPermission: (perm?: string) => boolean;
@@ -49,6 +53,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [context, setContext] = useState<UserContextInfo | null>(null);
   const [menus, setMenus] = useState<NavRouteItem[]>(NAV_ITEMS);
   const [loading, setLoading] = useState<boolean>(Boolean(localStorage.getItem('wf360_token')));
+  const [allTenantsMode, setAllTenantsMode] = useState<boolean>(() => localStorage.getItem('wf360_all_tenants') === '1');
+  const isPlatformSuperadmin = context?.role?.name === 'platform_superadmin';
+  const scopeKey: string | number = isPlatformSuperadmin && allTenantsMode ? 'all' : (activeTenant?.id ?? 'none');
 
   const refreshMenus = useCallback(async (overrideToken?: string, overrideTenantId?: number) => {
     const tk = overrideToken ?? localStorage.getItem('wf360_token');
@@ -76,11 +83,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const clearSession = useCallback(() => {
     localStorage.removeItem('wf360_token');
     localStorage.removeItem('wf360_tenant_id');
+    localStorage.removeItem('wf360_all_tenants');
     setToken(null);
     setUser(null);
     setTenants([]);
     setActiveTenant(null);
     setContext(null);
+    setAllTenantsMode(false);
     setMenus(NAV_ITEMS);
   }, []);
 
@@ -101,6 +110,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setTenants(res.data.tenants);
       setActiveTenant(res.data.active_tenant);
       setContext(res.data.context);
+      if (res.data.context?.role?.name !== 'platform_superadmin') {
+        localStorage.removeItem('wf360_all_tenants');
+        setAllTenantsMode(false);
+      }
       if (res.data.active_tenant?.id) {
         localStorage.setItem('wf360_tenant_id', String(res.data.active_tenant.id));
       }
@@ -137,6 +150,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setTenants(res.data.tenants);
     setActiveTenant(res.data.active_tenant);
     setContext(res.data.context);
+    if (res.data.context?.role?.name !== 'platform_superadmin') {
+      localStorage.removeItem('wf360_all_tenants');
+      setAllTenantsMode(false);
+    }
     await refreshMenus(res.data.token, res.data.active_tenant?.id);
   };
 
@@ -150,6 +167,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const switchTenant = async (tenantId: number) => {
+    localStorage.removeItem('wf360_all_tenants');
+    setAllTenantsMode(false);
     const res = await apiRequest<{
       active_tenant: TenantItem;
       context: UserContextInfo;
@@ -163,6 +182,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refreshMenus(undefined, res.data.active_tenant.id);
   };
 
+  const switchToAllTenants = async () => {
+    if (!isPlatformSuperadmin) return;
+    localStorage.setItem('wf360_all_tenants', '1');
+    setAllTenantsMode(true);
+    await refreshMenus();
+  };
+
   const hasPermission = useCallback(
     (perm?: string) => {
       if (!perm) return true;
@@ -173,7 +199,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ token, user, tenants, activeTenant, context, menus, loading, login, logout, switchTenant, refreshMe, refreshMenus, hasPermission }}
+      value={{
+        token,
+        user,
+        tenants,
+        activeTenant,
+        context,
+        menus,
+        loading,
+        isPlatformSuperadmin,
+        allTenantsMode: isPlatformSuperadmin && allTenantsMode,
+        scopeKey,
+        login,
+        logout,
+        switchTenant,
+        switchToAllTenants,
+        refreshMe,
+        refreshMenus,
+        hasPermission,
+      }}
     >
       {children}
     </AuthContext.Provider>

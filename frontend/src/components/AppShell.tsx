@@ -1,7 +1,8 @@
-import { useState, type ReactNode } from 'react';
-import { NavLink, useNavigate } from 'react-router-dom';
+import { useEffect, useState, type ReactNode } from 'react';
+import { NavLink } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { AccessDeniedState } from './UiPrimitives';
+import { subscribeApiActivity } from '../lib/api';
+import { AccessDeniedState, LoadingSpinner } from './UiPrimitives';
 
 export function RequirePermission({ permission, children }: { permission?: string; children: ReactNode }) {
   const { hasPermission } = useAuth();
@@ -12,28 +13,50 @@ export function RequirePermission({ permission, children }: { permission?: strin
 }
 
 export function AppShell({ children }: { children: ReactNode }) {
-  const { user, tenants, activeTenant, context, menus, logout, switchTenant, hasPermission } = useAuth();
+  const { user, tenants, activeTenant, context, menus, logout, switchTenant, switchToAllTenants, hasPermission, isPlatformSuperadmin, allTenantsMode } = useAuth();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [tenantError, setTenantError] = useState<string | null>(null);
-  const navigate = useNavigate();
+  const [switchingTenant, setSwitchingTenant] = useState(false);
+  const [pendingRequests, setPendingRequests] = useState(0);
+
+  useEffect(() => subscribeApiActivity(setPendingRequests), []);
+
+  const canUseAllTenants = isPlatformSuperadmin && tenants.length > 1;
+  const isGlobalLoading = switchingTenant || pendingRequests > 0;
 
   const visibleNav = menus.filter((item) => hasPermission(item.permission));
   const groups = Array.from(new Set(visibleNav.map((item) => item.group)));
 
   const handleTenantChange = async (tenantId: number) => {
     setTenantError(null);
+    setSwitchingTenant(true);
     try {
       await switchTenant(tenantId);
-      navigate('/');
     } catch (e) {
       setTenantError(e instanceof Error ? e.message : 'Gagal berpindah tenant.');
+    } finally {
+      setSwitchingTenant(false);
     }
   };
 
-  const scopeLabel = context?.data_scopes?.length
-    ? context.data_scopes.map((s) => (s.scope_type === 'tenant' ? 'Semua Cabang' : `${s.scope_type}#${s.scope_id}`)).join(', ')
-    : 'No Scope';
+  const handleAllTenantsChange = async () => {
+    setTenantError(null);
+    setSwitchingTenant(true);
+    try {
+      await switchToAllTenants();
+    } catch (e) {
+      setTenantError(e instanceof Error ? e.message : 'Gagal mengaktifkan mode Semua PT.');
+    } finally {
+      setSwitchingTenant(false);
+    }
+  };
+
+  const scopeLabel = canUseAllTenants && allTenantsMode
+    ? `Semua PT (${tenants.length} PT)`
+    : context?.data_scopes?.length
+      ? context.data_scopes.map((s) => (s.scope_type === 'tenant' ? 'Semua Cabang' : `${s.scope_type}#${s.scope_id}`)).join(', ')
+      : 'No Scope';
 
   return (
     <div className="min-h-screen flex bg-light-background text-light-on-background">
@@ -103,7 +126,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
+        <header className="relative h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4 sticky top-0 z-20">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
@@ -118,10 +141,20 @@ export function AppShell({ children }: { children: ReactNode }) {
               <label htmlFor="tenant-switcher" className="sr-only">Perusahaan Aktif</label>
               <select
                 id="tenant-switcher"
-                value={activeTenant?.id || ''}
-                onChange={(e) => handleTenantChange(Number(e.target.value))}
-                className="text-sm font-medium bg-light-surface-container-low border border-light-outline-variant rounded-md px-3 py-1.5"
+                disabled={switchingTenant}
+                value={canUseAllTenants && allTenantsMode ? 'all' : activeTenant?.id || ''}
+                onChange={(e) => {
+                  if (e.target.value === 'all') {
+                    handleAllTenantsChange();
+                  } else {
+                    handleTenantChange(Number(e.target.value));
+                  }
+                }}
+                className="text-sm font-medium bg-light-surface-container-low border border-light-outline-variant rounded-md px-3 py-1.5 disabled:opacity-60"
               >
+                {canUseAllTenants && (
+                  <option value="all">Semua PT ({tenants.length} PT)</option>
+                )}
                 {tenants.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.name}
@@ -129,6 +162,16 @@ export function AppShell({ children }: { children: ReactNode }) {
                 ))}
               </select>
             </div>
+
+            {isGlobalLoading && (
+              <div
+                aria-live="polite"
+                className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-light-surface-container-low border border-light-secondary/30 text-xs font-medium text-light-secondary"
+              >
+                <LoadingSpinner size="xs" />
+                <span className="hidden sm:inline">{switchingTenant ? 'Berpindah PT...' : 'Memuat data...'}</span>
+              </div>
+            )}
 
             {tenantError && <span className="text-xs text-light-error">{tenantError}</span>}
           </div>
@@ -148,9 +191,25 @@ export function AppShell({ children }: { children: ReactNode }) {
               Keluar
             </button>
           </div>
+
+          {isGlobalLoading && (
+            <div className="absolute left-0 right-0 bottom-0 h-[3px] overflow-hidden bg-light-surface-container">
+              <div className="h-full bg-light-secondary wf-progress-bar rounded-r-full" />
+            </div>
+          )}
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">{children}</main>
+        <main className="relative flex-1 p-4 lg:p-6 max-w-[1440px] w-full mx-auto">
+          {switchingTenant && (
+            <div className="fixed inset-0 z-30 bg-light-background/60 backdrop-blur-[1px] flex items-center justify-center p-4">
+              <div className="inline-flex items-center gap-3 px-5 py-3.5 rounded-xl bg-light-surface-container-lowest border border-light-secondary/40 shadow-lg text-sm font-semibold text-light-primary">
+                <LoadingSpinner size="sm" />
+                <span>Mengalihkan perusahaan &amp; memuat ulang data...</span>
+              </div>
+            </div>
+          )}
+          {children}
+        </main>
       </div>
     </div>
   );

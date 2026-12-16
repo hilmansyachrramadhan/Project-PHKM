@@ -30,9 +30,12 @@ class EmployeeController extends Controller
     {
         $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
 
         $query = Employee::query()->with(['branch:id,name,code', 'department:id,name', 'position:id,title,job_level']);
-        $this->scope->applyScope($query, $user, $tenantId);
+        if (!$allTenants) {
+            $this->scope->applyScope($query, $user, $tenantId);
+        }
 
         if ($request->filled('branch_id')) {
             $query->where('branch_id', (int) $request->input('branch_id'));
@@ -42,6 +45,11 @@ class EmployeeController extends Controller
         }
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
+        }
+        if ($request->input('status_group') === 'active') {
+            $query->where('status', 'active');
+        } elseif ($request->input('status_group') === 'inactive') {
+            $query->where('status', '!=', 'active');
         }
         if ($request->filled('work_pattern')) {
             $query->where('work_pattern', $request->input('work_pattern'));

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { KpiCard, LoadingOverlay, LoadingPanel, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
@@ -49,7 +49,7 @@ const TABS: { key: MasterTabKey; label: string; permission: string }[] = [
 ];
 
 export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTabKey }) {
-  const { hasPermission, refreshMenus } = useAuth();
+  const { activeTenant, hasPermission, refreshMenus } = useAuth();
   const canManageOrg = hasPermission('hr.organization.manage');
   const canManageMenu = hasPermission('admin.role.manage');
   const canManageRetail = hasPermission('finance.budget.manage') || hasPermission('admin.system.manage');
@@ -124,7 +124,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeTenant?.id]);
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -138,7 +138,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
     } catch (e: any) {
       setErr(e?.message ?? 'Gagal memuat data karyawan.');
     }
-  }, [empPage, search, empBranchFilter, empStatusFilter]);
+  }, [empPage, search, empBranchFilter, empStatusFilter, activeTenant?.id]);
 
   useEffect(() => {
     load();
@@ -390,10 +390,10 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
       </div>
 
       {loading && data.menus.length === 0 ? (
-        <div className="p-8 text-center text-sm text-light-on-surface-variant bg-white rounded-lg border border-light-outline-variant">
-          Memuat master data...
-        </div>
-      ) : activeTab === 'menus' ? (
+        <LoadingPanel label="Memuat master data..." />
+      ) : (
+        <LoadingOverlay active={loading} label="Memperbarui master data...">
+      {activeTab === 'menus' ? (
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
@@ -441,8 +441,8 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
               <option value="">Semua Status</option>
               <option value="active">active</option>
               <option value="probation">probation</option>
-              <option value="leave">leave</option>
               <option value="resigned">resigned</option>
+              <option value="terminated">terminated</option>
               <option value="archived">archived</option>
             </select>
           </div>
@@ -625,6 +625,8 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
           </div>
         </div>
       )}
+        </LoadingOverlay>
+      )}
 
       <SlideDrawer
         open={drawer.open}
@@ -693,7 +695,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
                 <div>
                   <label className="block text-xs font-semibold mb-1">Status</label>
                   <select value={drawer.form.status ?? 'active'} onChange={(e) => setField('status', e.target.value)} className="w-full px-2 py-2 border border-light-outline-variant rounded text-xs bg-white">
-                    <option value="active">active</option><option value="probation">probation</option><option value="leave">leave</option><option value="resigned">resigned</option>
+                    <option value="active">active</option><option value="probation">probation</option><option value="leave">leave</option><option value="resigned">resigned</option><option value="terminated">terminated</option>
                   </select>
                 </div>
               </div>

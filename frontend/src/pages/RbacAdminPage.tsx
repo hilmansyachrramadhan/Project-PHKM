@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
-import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { DataLoadFrame, KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
 
 type RbacTab = 'summary' | 'users' | 'roles' | 'matrix' | 'audit';
 
 export function RbacAdminPage() {
-  const { refreshMe } = useAuth();
+  const { activeTenant, tenants, refreshMe, allTenantsMode, scopeKey } = useAuth();
+  const effectiveAll = allTenantsMode && tenants.length > 1;
   const [tab, setTab] = useState<RbacTab>('summary');
   const [summary, setSummary] = useState<any | null>(null);
   const [users, setUsers] = useState<any[]>([]);
@@ -51,17 +52,20 @@ export function RbacAdminPage() {
 
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const loadAll = useCallback(async () => {
     setError(null);
+    setLoading(true);
+    const qs = effectiveAll ? '?all_tenants=1' : '';
     try {
       const [sumRes, usrRes, rolRes, prmRes, unitRes, logRes] = await Promise.all([
-        apiRequest<any>('/admin/summary'),
-        apiRequest<any[]>('/admin/users'),
+        apiRequest<any>(`/admin/summary${qs}`),
+        apiRequest<any[]>(`/admin/users${qs}`),
         apiRequest<any[]>('/admin/roles'),
         apiRequest<any[]>('/admin/permissions'),
         apiRequest<{ branches: any[]; departments: any[] }>('/organization/units'),
-        apiRequest<any[]>('/admin/audit-logs'),
+        apiRequest<any[]>(`/admin/audit-logs${qs}`),
       ]);
       setSummary(sumRes.data);
       setUsers(usrRes.data);
@@ -81,10 +85,12 @@ export function RbacAdminPage() {
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat pengaturan akses.');
+    } finally {
+      setLoading(false);
     }
-  }, [selectedRoleId]);
+  }, [selectedRoleId, effectiveAll]);
 
-  useEffect(() => { loadAll(); }, []);
+  useEffect(() => { loadAll(); }, [scopeKey, effectiveAll]);
 
   const handleSelectRole = (roleId: number) => {
     setSelectedRoleId(roleId);
@@ -218,11 +224,13 @@ export function RbacAdminPage() {
     <div>
       <PageHeader
         title="Pengaturan Akses & RBAC"
-        subtitle="Ringkasan akses, manajemen pengguna, manajemen role, matriks permission granular, data scope, dan audit log."
+        subtitle={`Ringkasan akses, manajemen pengguna, role, matriks permission, data scope, dan audit log (${effectiveAll ? `Seluruh ${tenants.length} PT` : activeTenant?.name || 'Tenant Aktif'}).`}
         actions={
-          <button type="button" onClick={() => setShowCreateUser(true)} className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold">
-            + Tambah Pengguna
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setShowCreateUser(true)} className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold">
+              + Tambah Pengguna
+            </button>
+          </div>
         }
       />
 
@@ -252,6 +260,12 @@ export function RbacAdminPage() {
         ))}
       </div>
 
+      <DataLoadFrame
+        loading={loading}
+        hasData={Boolean(summary)}
+        loadingLabel="Memuat pengaturan akses & RBAC..."
+        refreshLabel={effectiveAll ? 'Memuat konsolidasi seluruh PT...' : 'Memperbarui data akses...'}
+      >
       {tab === 'summary' && summary && (
         <div className="space-y-6">
           <div className="grid sm:grid-cols-4 gap-4">
@@ -314,7 +328,11 @@ export function RbacAdminPage() {
               <tbody className="divide-y divide-light-outline-variant">
                 {filteredUsers.map((u) => (
                   <tr key={u.id}>
-                    <td className="px-4 py-3"><div className="font-medium">{u.name}</div><div className="text-xs text-light-on-surface-variant">{u.email}</div></td>
+                    <td className="px-4 py-3">
+                      <div className="font-medium">{u.name}</div>
+                      <div className="text-xs text-light-on-surface-variant">{u.email}</div>
+                      {u.tenant_codes?.length > 0 && <div className="text-[10px] font-mono text-light-cyan mt-0.5">PT: {u.tenant_codes.join(', ')}</div>}
+                    </td>
                     <td className="px-4 py-3 text-xs font-semibold">{u.role?.display_name || '-'}</td>
                     <td className="px-4 py-3 text-xs font-mono">{u.data_scopes?.map((s: any) => `${s.scope_type}${s.scope_id ? `#${s.scope_id}` : ''}`).join(', ') || '-'}</td>
                     <td className="px-4 py-3 text-xs">{u.last_login_at ? new Date(u.last_login_at).toLocaleString('id-ID') : 'Belum pernah'}</td>
@@ -443,7 +461,7 @@ export function RbacAdminPage() {
                   <tr key={log.id}>
                     <td className="px-4 py-3 whitespace-nowrap">{new Date(log.created_at).toLocaleString('id-ID')}</td>
                     <td className="px-4 py-3">{log.actor?.email || 'System'}</td>
-                    <td className="px-4 py-3 font-mono font-semibold">{log.action}<div className="font-normal text-light-on-surface-variant">{log.resource_type}#{log.resource_id || '-'}</div></td>
+                    <td className="px-4 py-3 font-mono font-semibold">{log.action}<div className="font-normal text-light-on-surface-variant">{log.tenant_code ? `[${log.tenant_code}] ` : ''}{log.resource_type}#{log.resource_id || '-'}</div></td>
                     <td className="px-4 py-3 max-w-xs truncate font-mono">{log.before_data ? JSON.stringify(log.before_data) : '-'}</td>
                     <td className="px-4 py-3 max-w-xs truncate font-mono">{log.after_data ? JSON.stringify(log.after_data) : '-'}</td>
                     <td className="px-4 py-3">{log.reason || '-'}</td>
@@ -454,6 +472,7 @@ export function RbacAdminPage() {
           </div>
         </div>
       )}
+      </DataLoadFrame>
 
       <SlideDrawer open={confirmSaveOpen} title="Konfirmasi Perubahan Permission" subtitle="Aksi Sensitif RBAC" onClose={() => setConfirmSaveOpen(false)} footer={
         <>

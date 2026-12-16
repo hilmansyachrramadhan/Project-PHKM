@@ -7,7 +7,7 @@ const DEMO_ACCOUNTS = [
   { label: 'HR Bandung', email: 'hr.bandung@nusantara.co.id', desc: 'Hanya lihat karyawan Cabang Bandung' },
   { label: 'Finance Payroll (Kalkulator)', email: 'finance@nusantara.co.id', desc: 'Kelola payroll, tapi terblokir approve run yang dihitung sendiri (SoD)' },
   { label: 'Finance Approver', email: 'finance.approver@nusantara.co.id', desc: 'Dapat menyetujui & memproses pembayaran payroll' },
-  { label: 'Platform Superadmin', email: 'platform@workforce360.id', desc: 'Akses lintas tenant (PT Nusantara & PT Samudra) dengan audit log' },
+  { label: 'Platform Superadmin', email: 'platform@workforce360.id', desc: 'Akses penuh & konsolidasi seluruh 17 PT lintas sektor dengan audit log' },
 ];
 
 export function LoginPage() {

@@ -49,16 +49,23 @@ class ResolveTenantContext
             ->wherePivot('status', 'active')
             ->exists();
 
+        $wantsAllTenants = $request->header('X-Tenant-Scope') === 'all' || $request->boolean('all_tenants');
+        $platformRole = $this->rbac->platformSuperadminRole($user);
+
+        if ($wantsAllTenants && $platformRole === null) {
+            return ApiResponse::error('FORBIDDEN', 'Hanya platform_superadmin yang dapat mengakses cakupan Semua PT.', 403);
+        }
+
         if ($hasMembership) {
             $role = $user->roleForTenant($tenant->id);
-            $this->tenantContext->set($tenant, $role, false);
+            $isPlatform = $role?->name === 'platform_superadmin' || $platformRole !== null;
+            $this->tenantContext->set($tenant, $role, $isPlatform, $isPlatform && $wantsAllTenants);
 
             return $next($request);
         }
 
-        $platformRole = $this->rbac->platformSuperadminRole($user);
         if ($platformRole !== null) {
-            $this->tenantContext->set($tenant, $platformRole, true);
+            $this->tenantContext->set($tenant, $platformRole, true, $wantsAllTenants);
             $this->audit->log(
                 $tenant->id,
                 $user->id,

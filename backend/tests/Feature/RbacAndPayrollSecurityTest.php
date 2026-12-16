@@ -163,6 +163,10 @@ class RbacAndPayrollSecurityTest extends TestCase
         // Immediately reflected for HR Jakarta (cache invalidated)
         Sanctum::actingAs($hrJkt);
         $this->getJson('/api/v1/payroll/runs')->assertStatus(200);
+        $finExec = $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
+        $this->assertFalse($finExec->json('data.charts.payroll_trend.restricted'));
+        $this->assertTrue($finExec->json('data.insights.restricted'));
+        $this->assertSame([], $finExec->json('data.insights.items'));
     }
 
     public function test_organization_branch_scope_exports_financial_reports_and_ds_bridge(): void
@@ -185,10 +189,15 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->getJson('/api/v1/financial-reports')->assertStatus(403);
         $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(403);
 
-        // Finance can view financial-reports and export payroll CSV, and Python DS bridge stores prediction_runs
+        // Finance can view financial-reports and export payroll CSV, but is blocked from ML forecast (Superadmin only)
         Sanctum::actingAs($fin1);
         $this->getJson('/api/v1/financial-reports')->assertStatus(200)->assertJsonPath('data.tenant_id', 1);
         $this->get("/api/v1/payroll/runs/{$decRun->id}/export")->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(403);
+
+        // Superadmin accesses Python DS bridge and stores prediction_runs
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($admin);
 
         Http::fake([
             '*/v1/forecast/payroll' => Http::response([
@@ -477,88 +486,196 @@ class RbacAndPayrollSecurityTest extends TestCase
         $superAllMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
         $this->assertContains('/menu-nonaktif', collect($superAllMenus->json('data'))->pluck('path')->all());
 
+        $this->getJson('/api/v1/master-data/overview')->assertStatus(200);
+        $this->getJson('/api/v1/imports')->assertStatus(200);
         $this->getJson('/api/v1/integrations')->assertStatus(200);
         $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(200);
         $this->getJson('/api/v1/intelligence/models')->assertStatus(200);
-        $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/anomalies')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/turnover-risk')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/workforce-forecast')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/productivity-forecast')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/branch-performance')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/segmentation')->assertStatus(200);
+        $superExec = $this->getJson('/api/v1/analytics/executive?period=YTD_2026')->assertStatus(200);
+        $this->assertSame('YTD_2026', $superExec->json('data.period.key'));
+        $this->assertFalse($superExec->json('data.charts.payroll_trend.restricted'));
+        $this->assertCount(6, $superExec->json('data.charts.workforce_growth'));
+        $this->assertFalse($superExec->json('data.insights.restricted'));
+        $this->assertCount(4, $superExec->json('data.insights.items'));
 
-        // 2. HR scope: only HR & shared analytics; blocked from Finance, Platform Data & ML, RBAC Admin, inactive menus
+        $mlAndMasterBlocked = [
+            '/master-data',
+            '/master-karyawan',
+            '/wizard-impor',
+            '/integrasi-api',
+            '/gudang-data',
+            '/pemantauan-model',
+            '/deteksi-anomali',
+            '/prediksi-turnover',
+            '/peramalan-sdm',
+            '/peramalan-gaji',
+            '/peramalan-produktivitas',
+            '/prediksi-kinerja-cabang',
+            '/segmentasi-tenaga-kerja',
+            '/pengaturan-akses',
+            '/menu-nonaktif',
+        ];
+
+        $mlEndpoints = [
+            '/api/v1/integrations',
+            '/api/v1/imports',
+            '/api/v1/intelligence/data-warehouse',
+            '/api/v1/intelligence/models',
+            '/api/v1/intelligence/anomalies',
+            '/api/v1/intelligence/turnover-risk',
+            '/api/v1/intelligence/workforce-forecast',
+            '/api/v1/intelligence/payroll-forecast',
+            '/api/v1/intelligence/productivity-forecast',
+            '/api/v1/intelligence/branch-performance',
+            '/api/v1/intelligence/segmentation',
+        ];
+
+        // 2. HR scope: operational HR + descriptive BI only; blocked (403) on ALL Master Data & Data ML
         $hr = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
         Sanctum::actingAs($hr);
 
         $hrMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
         $hrPaths = collect($hrMenus->json('data'))->pluck('path')->all();
         $this->assertContains('/karyawan', $hrPaths);
-        $this->assertContains('/prediksi-turnover', $hrPaths);
-        $this->assertContains('/peramalan-sdm', $hrPaths);
-        $this->assertContains('/segmentasi-tenaga-kerja', $hrPaths);
-        $this->assertNotContains('/menu-nonaktif', $hrPaths);
-        $this->assertNotContains('/peramalan-gaji', $hrPaths);
+        $this->assertContains('/penjadwalan-shift', $hrPaths);
+        $this->assertContains('/intelijen-cabang', $hrPaths);
         $this->assertNotContains('/proses-penggajian', $hrPaths);
-        $this->assertNotContains('/integrasi-api', $hrPaths);
-        $this->assertNotContains('/gudang-data', $hrPaths);
-        $this->assertNotContains('/pemantauan-model', $hrPaths);
-        $this->assertNotContains('/pengaturan-akses', $hrPaths);
+        foreach ($mlAndMasterBlocked as $blockedPath) {
+            $this->assertNotContains($blockedPath, $hrPaths);
+        }
 
-        $this->getJson('/api/v1/integrations')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/models')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/turnover-risk')->assertStatus(200);
+        foreach ($mlEndpoints as $ep) {
+            $this->getJson($ep)->assertStatus(403);
+        }
+        $this->getJson('/api/v1/master-data/overview')->assertStatus(403);
+        $this->postJson('/api/v1/master-data/shifts', ['code' => 'X'])->assertStatus(403);
+        $this->postJson('/api/v1/master-data/branches', ['code' => 'X'])->assertStatus(403);
         $this->postJson('/api/v1/master-data/products', ['code' => 'X'])->assertStatus(403);
         $this->postJson('/api/v1/master-data/suppliers', ['code' => 'X'])->assertStatus(403);
         $this->postJson('/api/v1/master-data/menus', ['path' => '/hack'])->assertStatus(403);
+        $this->postJson('/api/v1/imports/stage', [])->assertStatus(403);
 
         $hrExec = $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
         $this->assertNull($hrExec->json('data.kpis.latest_payroll_gross'));
         $this->assertSame('restricted', $hrExec->json('data.kpis.latest_payroll_status'));
+        $this->assertTrue($hrExec->json('data.charts.payroll_trend.restricted'));
+        $this->assertSame([], $hrExec->json('data.charts.payroll_trend.series'));
+        $this->assertTrue($hrExec->json('data.insights.restricted'));
+        $this->assertSame([], $hrExec->json('data.insights.items'));
 
-        $hrOverview = $this->getJson('/api/v1/master-data/overview')->assertStatus(200);
-        $this->assertSame([], $hrOverview->json('data.menus'));
-        $this->assertSame([], $hrOverview->json('data.products'));
-        $this->assertSame([], $hrOverview->json('data.suppliers'));
-        $this->assertNotEmpty($hrOverview->json('data.shifts'));
-
-        // 3. Finance scope: Finance + read-only Workforce & Retail; blocked from HR-only ML, Shifts/Leave/Employees write, Platform ML, RBAC
+        // 3. Finance scope: Finance + descriptive BI + read-only Workforce; blocked (403) on ALL Master Data & Data ML
         $finance = User::where('email', 'finance@nusantara.co.id')->firstOrFail();
         Sanctum::actingAs($finance);
 
         $finMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
         $finPaths = collect($finMenus->json('data'))->pluck('path')->all();
         $this->assertContains('/proses-penggajian', $finPaths);
-        $this->assertContains('/peramalan-gaji', $finPaths);
         $this->assertContains('/karyawan', $finPaths);
-        $this->assertNotContains('/menu-nonaktif', $finPaths);
-        $this->assertNotContains('/prediksi-turnover', $finPaths);
-        $this->assertNotContains('/peramalan-sdm', $finPaths);
-        $this->assertNotContains('/segmentasi-tenaga-kerja', $finPaths);
+        $this->assertContains('/intelijen-cabang', $finPaths);
         $this->assertNotContains('/penjadwalan-shift', $finPaths);
         $this->assertNotContains('/manajemen-cuti', $finPaths);
-        $this->assertNotContains('/integrasi-api', $finPaths);
-        $this->assertNotContains('/gudang-data', $finPaths);
-        $this->assertNotContains('/pemantauan-model', $finPaths);
-        $this->assertNotContains('/pengaturan-akses', $finPaths);
+        foreach ($mlAndMasterBlocked as $blockedPath) {
+            $this->assertNotContains($blockedPath, $finPaths);
+        }
 
-        $this->getJson('/api/v1/intelligence/turnover-risk')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/workforce-forecast')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/segmentation')->assertStatus(403);
-        $this->getJson('/api/v1/integrations')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/models')->assertStatus(403);
+        foreach ($mlEndpoints as $ep) {
+            $this->getJson($ep)->assertStatus(403);
+        }
+        $this->getJson('/api/v1/master-data/overview')->assertStatus(403);
+        $this->postJson('/api/v1/master-data/suppliers', ['code' => 'S-X'])->assertStatus(403);
+        $this->postJson('/api/v1/master-data/products', ['code' => 'P-X'])->assertStatus(403);
         $this->postJson('/api/v1/master-data/shifts', ['code' => 'S-X'])->assertStatus(403);
         $this->postJson('/api/v1/master-data/leave-types', ['code' => 'L-X'])->assertStatus(403);
         $this->postJson('/api/v1/employees', ['full_name' => 'No Perm'])->assertStatus(403);
-        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(200);
+        $this->getJson('/api/v1/payroll/runs')->assertStatus(200);
+        $finExec = $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
+        $this->assertFalse($finExec->json('data.charts.payroll_trend.restricted'));
+        $this->assertTrue($finExec->json('data.insights.restricted'));
+        $this->assertSame([], $finExec->json('data.insights.items'));
 
-        $finOverview = $this->getJson('/api/v1/master-data/overview')->assertStatus(200);
-        $this->assertSame([], $finOverview->json('data.menus'));
-        $this->assertSame([], $finOverview->json('data.shifts'));
-        $this->assertSame([], $finOverview->json('data.leave_types'));
+        // 4. Expanded AI Analyst semantic layer intents (RBAC + data scoped)
+        Sanctum::actingAs($admin);
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana peringkat skor KPI kinerja cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'kpi_by_branch');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Berapa total penjualan & transaksi per cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'sales_by_branch');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana ringkasan status kehadiran per cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'attendance_summary');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana ringkasan pengajuan cuti per cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'leave_by_branch');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana kondisi stok & inventaris per cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'inventory_summary');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana realisasi anggaran cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'budget_summary');
+        $this->postJson('/api/v1/ai/ask', ['question' => 'Pertanyaan acak tidak dikenal'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'unrecognized');
 
-        $this->postJson('/api/v1/master-data/suppliers', [
-            'code' => 'SUP-FIN',
-            'name' => 'Supplier Finance',
-            'city' => 'Surabaya',
-        ])->assertStatus(201);
+        // 5. Cross-tenant consolidation (?all_tenants=1 and X-Tenant-Scope: all) allowed only for platform_superadmin
+        $this->getJson('/api/v1/admin/summary?all_tenants=1')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/segmentation?all_tenants=1')->assertStatus(403);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/analytics/executive')->assertStatus(403);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/employees')->assertStatus(403);
+
+        $platform = User::where('email', 'platform@workforce360.id')->firstOrFail();
+        Sanctum::actingAs($platform);
+        $this->getJson('/api/v1/admin/summary?all_tenants=1')
+            ->assertStatus(200)
+            ->assertJsonPath('data.tenants_count', 2);
+        $this->withHeader('X-Tenant-Scope', 'all')
+            ->getJson('/api/v1/analytics/executive')
+            ->assertStatus(200)
+            ->assertJsonPath('data.kpis.tenants_count', 2);
+        $this->withHeader('X-Tenant-Scope', 'all')
+            ->getJson('/api/v1/employees')
+            ->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/segmentation?all_tenants=1&n_clusters=3')
+            ->assertStatus(200)
+            ->assertJsonPath('data.tenant_scope', 'Seluruh PT (Konsolidasi)');
+
+        // 6. Single-branch AI headcount explanation + GET /employees?status_group=active|inactive
+        $this->flushHeaders();
+        $hrBandung = User::where('email', 'hr.bandung@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($hrBandung);
+        $hc = $this->postJson('/api/v1/ai/ask', ['question' => 'Berapa jumlah karyawan aktif per cabang?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'headcount_by_branch');
+        $this->assertCount(1, $hc->json('data.rows'));
+        $this->assertArrayHasKey('karyawan_aktif', $hc->json('data.rows.0'));
+        $this->assertArrayHasKey('karyawan_tidak_aktif', $hc->json('data.rows.0'));
+        $this->assertStringContainsString('1 toko/cabang', (string) $hc->json('data.explanation'));
+
+        $activeList = $this->getJson('/api/v1/employees?status_group=active')->assertStatus(200);
+        foreach ($activeList->json('data') as $empRow) {
+            $this->assertSame('active', $empRow['status']);
+        }
+        $inactiveList = $this->getJson('/api/v1/employees?status_group=inactive')->assertStatus(200);
+        foreach ($inactiveList->json('data') as $empRow) {
+            $this->assertNotSame('active', $empRow['status']);
+        }
+
+        // 7. Scoped AI detail tabs (/api/v1/ai/details) + RBAC guard
+        $otAsk = $this->postJson('/api/v1/ai/ask', ['question' => 'Cabang mana yang memiliki jam lembur tertinggi?'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.intent', 'overtime_by_branch');
+        $this->assertSame('high_overtime', $otAsk->json('data.detail_tabs.0.key'));
+
+        $this->getJson('/api/v1/ai/details?intent=overtime_by_branch&tab=high_overtime')->assertStatus(200);
+        $this->getJson('/api/v1/ai/details?intent=leave_by_branch&tab=approved_leave')->assertStatus(200);
+        $this->getJson('/api/v1/ai/details?intent=payroll_cost_summary&tab=with_overtime')->assertStatus(403);
+        $this->getJson('/api/v1/ai/details?intent=budget_summary&tab=paid_expenses')->assertStatus(403);
     }
 }
