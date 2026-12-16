@@ -47,10 +47,10 @@ Route::prefix('v1')->group(function () {
         Route::patch('/master-data/shifts/{id}', [MasterDataController::class, 'updateShift'])->middleware('permission:hr.organization.manage');
         Route::post('/master-data/leave-types', [MasterDataController::class, 'storeLeaveType'])->middleware('permission:hr.organization.manage');
         Route::patch('/master-data/leave-types/{id}', [MasterDataController::class, 'updateLeaveType'])->middleware('permission:hr.organization.manage');
-        Route::post('/master-data/products', [MasterDataController::class, 'storeProduct'])->middleware('permission:hr.organization.manage');
-        Route::patch('/master-data/products/{id}', [MasterDataController::class, 'updateProduct'])->middleware('permission:hr.organization.manage');
-        Route::post('/master-data/suppliers', [MasterDataController::class, 'storeSupplier'])->middleware('permission:hr.organization.manage');
-        Route::patch('/master-data/suppliers/{id}', [MasterDataController::class, 'updateSupplier'])->middleware('permission:hr.organization.manage');
+        Route::post('/master-data/products', [MasterDataController::class, 'storeProduct'])->middleware('permission:finance.budget.manage');
+        Route::patch('/master-data/products/{id}', [MasterDataController::class, 'updateProduct'])->middleware('permission:finance.budget.manage');
+        Route::post('/master-data/suppliers', [MasterDataController::class, 'storeSupplier'])->middleware('permission:finance.budget.manage');
+        Route::patch('/master-data/suppliers/{id}', [MasterDataController::class, 'updateSupplier'])->middleware('permission:finance.budget.manage');
 
         // HR: Attendance, Leave, Shifts
         Route::get('/attendance', [AttendanceLeaveController::class, 'attendanceIndex'])->middleware('permission:hr.attendance.view');
@@ -85,22 +85,22 @@ Route::prefix('v1')->group(function () {
         Route::get('/performance', [IntelligenceController::class, 'performance'])->middleware('permission:hr.performance.view');
         Route::get('/overtime', [IntelligenceController::class, 'overtime'])->middleware('permission:hr.attendance.view');
         Route::get('/documents-workflows', [IntelligenceController::class, 'documentsWorkflows'])->middleware('permission:analytics.dashboard.view');
-        Route::get('/integrations', [IntelligenceController::class, 'integrations'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/integrations', [IntelligenceController::class, 'integrations'])->middleware('permission:admin.system.manage');
         Route::post('/integrations/sync', [IntelligenceController::class, 'syncIntegrations'])->middleware('permission:admin.system.manage');
         Route::get('/imports', [IntelligenceController::class, 'importBatches'])->middleware('permission:hr.employee.view');
         Route::post('/imports/stage', [IntelligenceController::class, 'stageImport'])->middleware('permission:hr.employee.create');
         Route::post('/imports/{id}/commit', [IntelligenceController::class, 'commitImport'])->middleware('permission:hr.employee.create');
         Route::post('/ai/ask', [IntelligenceController::class, 'aiAsk'])->middleware('permission:analytics.dashboard.view');
 
-        Route::get('/intelligence/workforce-forecast', [DataScienceController::class, 'workforceForecast'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/intelligence/workforce-forecast', [DataScienceController::class, 'workforceForecast'])->middleware('permission:hr.performance.view');
         Route::get('/intelligence/payroll-forecast', [DataScienceController::class, 'payrollForecast'])->middleware('permission:finance.payroll.view');
         Route::get('/intelligence/anomalies', [DataScienceController::class, 'anomalies'])->middleware('permission:analytics.dashboard.view');
-        Route::get('/intelligence/turnover-risk', [DataScienceController::class, 'turnoverRisk'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/intelligence/turnover-risk', [DataScienceController::class, 'turnoverRisk'])->middleware('permission:hr.performance.view');
         Route::get('/intelligence/productivity-forecast', [DataScienceController::class, 'productivityForecast'])->middleware('permission:analytics.dashboard.view');
         Route::get('/intelligence/branch-performance', [DataScienceController::class, 'branchPerformance'])->middleware('permission:analytics.dashboard.view');
-        Route::get('/intelligence/segmentation', [DataScienceController::class, 'segmentation'])->middleware('permission:analytics.dashboard.view');
-        Route::get('/intelligence/data-warehouse', [DataScienceController::class, 'dataWarehouse'])->middleware('permission:analytics.dashboard.view');
-        Route::get('/intelligence/models', [DataScienceController::class, 'models'])->middleware('permission:analytics.dashboard.view');
+        Route::get('/intelligence/segmentation', [DataScienceController::class, 'segmentation'])->middleware('permission:hr.performance.view');
+        Route::get('/intelligence/data-warehouse', [DataScienceController::class, 'dataWarehouse'])->middleware('permission:admin.system.manage');
+        Route::get('/intelligence/models', [DataScienceController::class, 'models'])->middleware('permission:admin.system.manage');
         Route::post('/intelligence/models/{modelKey}/retrain', [DataScienceController::class, 'retrainModel'])->middleware('permission:admin.system.manage');
 
         // Administration: RBAC, Users, Roles, Permissions, Audit Logs (rate-limited)

@@ -44,7 +44,10 @@ class IntelligenceController extends Controller
         $attendanceRate = $attTotal > 0 ? round(($attPresent / $attTotal) * 100, 1) : 0.0;
         $totalOvertimeHours = round(((clone $attQuery)->sum('overtime_minutes')) / 60, 1);
 
-        $latestPayroll = PayrollRun::where('tenant_id', $tenantId)->orderByDesc('id')->first();
+        $canViewPayroll = $this->rbac->hasPermission($user, $tenantId, 'finance.payroll.view');
+        $latestPayroll = $canViewPayroll
+            ? PayrollRun::where('tenant_id', $tenantId)->orderByDesc('id')->first()
+            : null;
         $branchQuery = Branch::where('tenant_id', $tenantId)->withCount('employees');
         $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
         if ($allowedBranchIds !== null) {
@@ -72,8 +75,8 @@ class IntelligenceController extends Controller
                 'active_employees' => $activeEmployees,
                 'attendance_rate' => $attendanceRate,
                 'total_overtime_hours' => $totalOvertimeHours,
-                'latest_payroll_gross' => $latestPayroll?->total_gross ?? '0.00',
-                'latest_payroll_status' => $latestPayroll?->status ?? 'none',
+                'latest_payroll_gross' => $canViewPayroll ? ($latestPayroll?->total_gross ?? '0.00') : null,
+                'latest_payroll_status' => $canViewPayroll ? ($latestPayroll?->status ?? 'none') : 'restricted',
                 'branch_count' => $branches->count(),
                 'total_retail_sales_idr' => $totalRetailSalesIdr,
                 'approved_overtime_hours' => $approvedOvertimeHours,

@@ -38,26 +38,41 @@ interface MasterOverviewData {
 
 const HOURS_ONLY = Array.from({ length: 24 }, (_, h) => `${String(h).padStart(2, '0')}:00`);
 
-const TABS: { key: MasterTabKey; label: string }[] = [
-  { key: 'menus', label: 'Master Menu' },
-  { key: 'employees', label: 'Master Karyawan' },
-  { key: 'org', label: 'Cabang & Departemen' },
-  { key: 'positions', label: 'Jabatan' },
-  { key: 'shifts', label: 'Master Shift' },
-  { key: 'leave_types', label: 'Jenis Cuti' },
-  { key: 'retail', label: 'Produk & Supplier' },
+const TABS: { key: MasterTabKey; label: string; permission: string }[] = [
+  { key: 'menus', label: 'Master Menu', permission: 'admin.role.view' },
+  { key: 'employees', label: 'Master Karyawan', permission: 'hr.employee.view' },
+  { key: 'org', label: 'Cabang & Departemen', permission: 'hr.organization.view' },
+  { key: 'positions', label: 'Jabatan', permission: 'hr.organization.view' },
+  { key: 'shifts', label: 'Master Shift', permission: 'hr.schedule.view' },
+  { key: 'leave_types', label: 'Jenis Cuti', permission: 'hr.leave.view' },
+  { key: 'retail', label: 'Produk & Supplier', permission: 'finance.budget.view' },
 ];
 
 export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTabKey }) {
   const { hasPermission, refreshMenus } = useAuth();
   const canManageOrg = hasPermission('hr.organization.manage');
   const canManageMenu = hasPermission('admin.role.manage');
+  const canManageRetail = hasPermission('finance.budget.manage') || hasPermission('admin.system.manage');
   const canCreateEmp = hasPermission('hr.employee.create');
   const canUpdateEmp = hasPermission('hr.employee.update');
   const canDeleteEmp = hasPermission('hr.employee.delete');
   const canViewComp = hasPermission('hr.compensation.view');
+  const canViewMenu = hasPermission('admin.role.view');
+  const canViewShifts = hasPermission('hr.schedule.view');
+  const canViewLeaveTypes = hasPermission('hr.leave.view');
+  const canViewRetail = hasPermission('finance.budget.view') || hasPermission('admin.system.manage');
 
-  const [activeTab, setActiveTab] = useState<MasterTabKey>(defaultTab);
+  const visibleTabs = useMemo(
+    () => TABS.filter((t) => hasPermission(t.permission) || (t.key === 'retail' && hasPermission('admin.system.manage'))),
+    [hasPermission]
+  );
+
+  const resolvedDefault = useMemo<MasterTabKey>(() => {
+    if (visibleTabs.some((t) => t.key === defaultTab)) return defaultTab;
+    return visibleTabs[0]?.key ?? 'employees';
+  }, [defaultTab, visibleTabs]);
+
+  const [activeTab, setActiveTab] = useState<MasterTabKey>(resolvedDefault);
   const [search, setSearch] = useState('');
   const [empPage, setEmpPage] = useState(1);
   const [empBranchFilter, setEmpBranchFilter] = useState('');
@@ -95,8 +110,8 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
   });
 
   useEffect(() => {
-    setActiveTab(defaultTab);
-  }, [defaultTab]);
+    setActiveTab(resolvedDefault);
+  }, [resolvedDefault]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -316,7 +331,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
                 + Tambah Jenis Cuti
               </button>
             )}
-            {activeTab === 'retail' && canManageOrg && (
+            {activeTab === 'retail' && canManageRetail && (
               <>
                 <button type="button" onClick={() => openModal('products', 'create')} className="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold">
                   + Tambah Produk
@@ -331,10 +346,15 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
       />
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <KpiCard label="Master Menu" value={data.menus.length} hint={`${data.menus.filter((m) => m.is_active).length} aktif`} />
+        {canViewMenu && <KpiCard label="Master Menu" value={data.menus.length} hint={`${data.menus.filter((m) => m.is_active).length} aktif`} />}
         <KpiCard label="Master Karyawan" value={data.employees_count} tone="cyan" hint={`${data.active_employees_count} aktif`} />
         <KpiCard label="Cabang & Dept" value={`${data.branches.length} / ${data.departments.length}`} tone="success" hint={`${data.positions.length} jabatan`} />
-        <KpiCard label="Shift & Cuti & Produk" value={`${data.shifts.length} / ${data.leave_types.length} / ${data.products.length}`} hint={`${data.suppliers.length} supplier`} />
+        {(canViewShifts || canViewLeaveTypes) && (
+          <KpiCard label="Shift & Jenis Cuti" value={`${data.shifts.length} / ${data.leave_types.length}`} hint="Aturan operasional HR" />
+        )}
+        {canViewRetail && (
+          <KpiCard label="Produk & Supplier" value={`${data.products.length} / ${data.suppliers.length}`} hint="Master Retail & Keuangan" />
+        )}
       </div>
 
       {msg && <div className="p-3 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
@@ -342,7 +362,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
 
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="tablist">
-          {TABS.map((t) => (
+          {visibleTabs.map((t) => (
             <button
               key={t.key}
               type="button"
@@ -569,7 +589,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
             <div className="px-4 py-3 border-b border-light-outline-variant font-semibold text-xs uppercase text-light-on-surface-variant">Master Produk ({filtered.products.length})</div>
             <table className="w-full text-left text-sm">
               <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
-                <tr><th className="px-3 py-2.5">Kode</th><th className="px-3 py-2.5">Produk</th><th className="px-3 py-2.5">Harga Jual</th><th className="px-3 py-2.5">Supplier</th>{canManageOrg && <th className="px-3 py-2.5">Aksi</th>}</tr>
+                <tr><th className="px-3 py-2.5">Kode</th><th className="px-3 py-2.5">Produk</th><th className="px-3 py-2.5">Harga Jual</th><th className="px-3 py-2.5">Supplier</th>{canManageRetail && <th className="px-3 py-2.5">Aksi</th>}</tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
                 {filtered.products.map((p) => (
@@ -578,7 +598,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
                     <td className="px-3 py-2 font-medium">{p.name}</td>
                     <td className="px-3 py-2 font-mono text-xs">{formatIdr(p.unit_price)}</td>
                     <td className="px-3 py-2 font-mono text-xs">{p.supplier_code}</td>
-                    {canManageOrg && <td className="px-3 py-2"><button type="button" onClick={() => openModal('products', 'edit', p)} className="px-2 py-1 rounded border border-light-outline-variant text-xs font-semibold">Edit</button></td>}
+                    {canManageRetail && <td className="px-3 py-2"><button type="button" onClick={() => openModal('products', 'edit', p)} className="px-2 py-1 rounded border border-light-outline-variant text-xs font-semibold">Edit</button></td>}
                   </tr>
                 ))}
               </tbody>
@@ -588,7 +608,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
             <div className="px-4 py-3 border-b border-light-outline-variant font-semibold text-xs uppercase text-light-on-surface-variant">Master Supplier ({filtered.suppliers.length})</div>
             <table className="w-full text-left text-sm">
               <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
-                <tr><th className="px-3 py-2.5">Kode</th><th className="px-3 py-2.5">Nama Supplier</th><th className="px-3 py-2.5">Kota</th><th className="px-3 py-2.5">Status</th>{canManageOrg && <th className="px-3 py-2.5">Aksi</th>}</tr>
+                <tr><th className="px-3 py-2.5">Kode</th><th className="px-3 py-2.5">Nama Supplier</th><th className="px-3 py-2.5">Kota</th><th className="px-3 py-2.5">Status</th>{canManageRetail && <th className="px-3 py-2.5">Aksi</th>}</tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
                 {filtered.suppliers.map((s) => (
@@ -597,7 +617,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
                     <td className="px-3 py-2 font-medium">{s.name}</td>
                     <td className="px-3 py-2 text-xs">{s.city}</td>
                     <td className="px-3 py-2"><StatusBadge status={s.status} /></td>
-                    {canManageOrg && <td className="px-3 py-2"><button type="button" onClick={() => openModal('suppliers', 'edit', s)} className="px-2 py-1 rounded border border-light-outline-variant text-xs font-semibold">Edit</button></td>}
+                    {canManageRetail && <td className="px-3 py-2"><button type="button" onClick={() => openModal('suppliers', 'edit', s)} className="px-2 py-1 rounded border border-light-outline-variant text-xs font-semibold">Edit</button></td>}
                   </tr>
                 ))}
               </tbody>

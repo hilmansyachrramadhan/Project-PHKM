@@ -13,6 +13,7 @@ use App\Models\ShiftDefinition;
 use App\Services\AuditLogger;
 use App\Services\DataScopeService;
 use App\Services\MasterDataBootstrapService;
+use App\Services\RbacService;
 use App\Services\TenantContext;
 use App\Support\ApiResponse;
 use Illuminate\Http\Request;
@@ -26,24 +27,35 @@ class MasterDataController extends Controller
         private DataScopeService $scope,
         private AuditLogger $audit,
         private MasterDataBootstrapService $bootstrap,
+        private RbacService $rbac,
     ) {}
 
     public function menus(Request $request)
     {
         $tenantId = $this->tenantContext->id();
+        $user = $request->user();
         $this->bootstrap->ensureDefaultsForTenant($tenantId);
 
+        $includeInactive = $request->boolean('include_inactive')
+            && $this->rbac->hasPermission($user, $tenantId, 'admin.role.view');
+
         $q = MasterMenu::where('tenant_id', $tenantId);
-        if (!$request->boolean('include_inactive')) {
+        if (!$includeInactive) {
             $q->where('is_active', true);
         }
 
-        return ApiResponse::success($q->orderBy('sort_order')->orderBy('id')->get());
+        $userPerms = array_flip($this->rbac->permissionsFor($user, $tenantId));
+        $menus = $q->orderBy('sort_order')->orderBy('id')->get()
+            ->filter(fn (MasterMenu $m) => !$m->permission || isset($userPerms[$m->permission]))
+            ->values();
+
+        return ApiResponse::success($menus);
     }
 
     public function storeMenu(Request $request)
     {
         $tenantId = $this->tenantContext->id();
+        $this->bootstrap->ensureDefaultsForTenant($tenantId);
         $data = $request->validate([
             'path' => ['required', 'string', 'max:120', Rule::unique('master_menus', 'path')->where('tenant_id', $tenantId)],
             'label' => ['required', 'string', 'max:120'],
@@ -113,17 +125,23 @@ class MasterDataController extends Controller
             $deptsQ->whereIn('branch_id', $ids);
         }
 
+        $canViewMenus = $this->rbac->hasPermission($user, $tenantId, 'admin.role.view');
+        $canViewShifts = $this->rbac->hasPermission($user, $tenantId, 'hr.schedule.view');
+        $canViewLeaveTypes = $this->rbac->hasPermission($user, $tenantId, 'hr.leave.view');
+        $canViewRetail = $this->rbac->hasPermission($user, $tenantId, 'finance.budget.view')
+            || $this->rbac->hasPermission($user, $tenantId, 'admin.system.manage');
+
         return ApiResponse::success([
-            'menus' => MasterMenu::where('tenant_id', $tenantId)->orderBy('sort_order')->orderBy('id')->get(),
+            'menus' => $canViewMenus ? MasterMenu::where('tenant_id', $tenantId)->orderBy('sort_order')->orderBy('id')->get() : [],
             'employees_count' => $empQ->count(),
             'active_employees_count' => (clone $empQ)->where('status', 'active')->count(),
             'branches' => $branchesQ->orderBy('id')->get(),
             'departments' => $deptsQ->orderBy('id')->get(),
             'positions' => Position::where('tenant_id', $tenantId)->with('department:id,name')->orderBy('id')->get(),
-            'shifts' => ShiftDefinition::where('tenant_id', $tenantId)->orderBy('id')->get(),
-            'leave_types' => LeaveType::where('tenant_id', $tenantId)->orderBy('id')->get(),
-            'products' => DB::table('products')->where('tenant_id', $tenantId)->orderBy('id')->get(),
-            'suppliers' => DB::table('suppliers')->where('tenant_id', $tenantId)->orderBy('id')->get(),
+            'shifts' => $canViewShifts ? ShiftDefinition::where('tenant_id', $tenantId)->orderBy('id')->get() : [],
+            'leave_types' => $canViewLeaveTypes ? LeaveType::where('tenant_id', $tenantId)->orderBy('id')->get() : [],
+            'products' => $canViewRetail ? DB::table('products')->where('tenant_id', $tenantId)->orderBy('id')->get() : [],
+            'suppliers' => $canViewRetail ? DB::table('suppliers')->where('tenant_id', $tenantId)->orderBy('id')->get() : [],
         ]);
     }
 

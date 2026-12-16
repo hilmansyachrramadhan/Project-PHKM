@@ -440,4 +440,125 @@ class RbacAndPayrollSecurityTest extends TestCase
             'supplier_code' => 'SUP-TEST',
         ])->assertStatus(201);
     }
+
+    public function test_rbac_menu_visibility_and_anti_bypass_across_hr_finance_superadmin(): void
+    {
+        Http::fake([
+            '*' => Http::response([
+                'data' => [],
+                'tables' => [],
+                'models' => [],
+                'summary' => [],
+                'metrics' => [],
+            ], 200),
+        ]);
+
+        // 1. Superadmin sees all active menus (30 default) + inactive when requested and reaches every endpoint
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($admin);
+        $superMenus = $this->getJson('/api/v1/master-data/menus')->assertStatus(200);
+        $superPaths = collect($superMenus->json('data'))->pluck('path')->all();
+        $this->assertCount(30, $superPaths);
+        $this->assertContains('/pengaturan-akses', $superPaths);
+        $this->assertContains('/integrasi-api', $superPaths);
+        $this->assertContains('/peramalan-gaji', $superPaths);
+
+        // Add an inactive menu to verify include_inactive anti-bypass
+        $this->postJson('/api/v1/master-data/menus', [
+            'path' => '/menu-nonaktif',
+            'label' => 'Menu Nonaktif',
+            'group_name' => 'Ringkasan',
+            'icon' => 'science',
+            'permission' => 'analytics.dashboard.view',
+            'sort_order' => 999,
+            'is_active' => false,
+        ])->assertStatus(201);
+
+        $superAllMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
+        $this->assertContains('/menu-nonaktif', collect($superAllMenus->json('data'))->pluck('path')->all());
+
+        $this->getJson('/api/v1/integrations')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(200);
+        $this->getJson('/api/v1/intelligence/models')->assertStatus(200);
+        $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
+
+        // 2. HR scope: only HR & shared analytics; blocked from Finance, Platform Data & ML, RBAC Admin, inactive menus
+        $hr = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($hr);
+
+        $hrMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
+        $hrPaths = collect($hrMenus->json('data'))->pluck('path')->all();
+        $this->assertContains('/karyawan', $hrPaths);
+        $this->assertContains('/prediksi-turnover', $hrPaths);
+        $this->assertContains('/peramalan-sdm', $hrPaths);
+        $this->assertContains('/segmentasi-tenaga-kerja', $hrPaths);
+        $this->assertNotContains('/menu-nonaktif', $hrPaths);
+        $this->assertNotContains('/peramalan-gaji', $hrPaths);
+        $this->assertNotContains('/proses-penggajian', $hrPaths);
+        $this->assertNotContains('/integrasi-api', $hrPaths);
+        $this->assertNotContains('/gudang-data', $hrPaths);
+        $this->assertNotContains('/pemantauan-model', $hrPaths);
+        $this->assertNotContains('/pengaturan-akses', $hrPaths);
+
+        $this->getJson('/api/v1/integrations')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/models')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/turnover-risk')->assertStatus(200);
+        $this->postJson('/api/v1/master-data/products', ['code' => 'X'])->assertStatus(403);
+        $this->postJson('/api/v1/master-data/suppliers', ['code' => 'X'])->assertStatus(403);
+        $this->postJson('/api/v1/master-data/menus', ['path' => '/hack'])->assertStatus(403);
+
+        $hrExec = $this->getJson('/api/v1/analytics/executive')->assertStatus(200);
+        $this->assertNull($hrExec->json('data.kpis.latest_payroll_gross'));
+        $this->assertSame('restricted', $hrExec->json('data.kpis.latest_payroll_status'));
+
+        $hrOverview = $this->getJson('/api/v1/master-data/overview')->assertStatus(200);
+        $this->assertSame([], $hrOverview->json('data.menus'));
+        $this->assertSame([], $hrOverview->json('data.products'));
+        $this->assertSame([], $hrOverview->json('data.suppliers'));
+        $this->assertNotEmpty($hrOverview->json('data.shifts'));
+
+        // 3. Finance scope: Finance + read-only Workforce & Retail; blocked from HR-only ML, Shifts/Leave/Employees write, Platform ML, RBAC
+        $finance = User::where('email', 'finance@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($finance);
+
+        $finMenus = $this->getJson('/api/v1/master-data/menus?include_inactive=1')->assertStatus(200);
+        $finPaths = collect($finMenus->json('data'))->pluck('path')->all();
+        $this->assertContains('/proses-penggajian', $finPaths);
+        $this->assertContains('/peramalan-gaji', $finPaths);
+        $this->assertContains('/karyawan', $finPaths);
+        $this->assertNotContains('/menu-nonaktif', $finPaths);
+        $this->assertNotContains('/prediksi-turnover', $finPaths);
+        $this->assertNotContains('/peramalan-sdm', $finPaths);
+        $this->assertNotContains('/segmentasi-tenaga-kerja', $finPaths);
+        $this->assertNotContains('/penjadwalan-shift', $finPaths);
+        $this->assertNotContains('/manajemen-cuti', $finPaths);
+        $this->assertNotContains('/integrasi-api', $finPaths);
+        $this->assertNotContains('/gudang-data', $finPaths);
+        $this->assertNotContains('/pemantauan-model', $finPaths);
+        $this->assertNotContains('/pengaturan-akses', $finPaths);
+
+        $this->getJson('/api/v1/intelligence/turnover-risk')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/workforce-forecast')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/segmentation')->assertStatus(403);
+        $this->getJson('/api/v1/integrations')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/data-warehouse')->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/models')->assertStatus(403);
+        $this->postJson('/api/v1/master-data/shifts', ['code' => 'S-X'])->assertStatus(403);
+        $this->postJson('/api/v1/master-data/leave-types', ['code' => 'L-X'])->assertStatus(403);
+        $this->postJson('/api/v1/employees', ['full_name' => 'No Perm'])->assertStatus(403);
+        $this->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(200);
+
+        $finOverview = $this->getJson('/api/v1/master-data/overview')->assertStatus(200);
+        $this->assertSame([], $finOverview->json('data.menus'));
+        $this->assertSame([], $finOverview->json('data.shifts'));
+        $this->assertSame([], $finOverview->json('data.leave_types'));
+
+        $this->postJson('/api/v1/master-data/suppliers', [
+            'code' => 'SUP-FIN',
+            'name' => 'Supplier Finance',
+            'city' => 'Surabaya',
+        ])->assertStatus(201);
+    }
 }

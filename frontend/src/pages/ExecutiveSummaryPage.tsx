@@ -84,9 +84,19 @@ export function ExecutiveSummaryPage() {
         />
         <KpiCard
           label="Payroll Bruto Terakhir"
-          value={data ? formatIdr(data.kpis.latest_payroll_gross) : '-'}
+          value={
+            !data
+              ? '-'
+              : data.kpis.latest_payroll_gross === null
+                ? 'Terbatas RBAC'
+                : formatIdr(data.kpis.latest_payroll_gross)
+          }
           tone="cyan"
-          hint={`Status: ${data?.kpis.latest_payroll_status ?? '-'}`}
+          hint={
+            data?.kpis.latest_payroll_status === 'restricted'
+              ? 'Memerlukan izin finance.payroll.view'
+              : `Status: ${data?.kpis.latest_payroll_status ?? '-'}`
+          }
         />
         <KpiCard
           label="Cabang Aktif"
