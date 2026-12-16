@@ -1,0 +1,337 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struktur Gaji, Lembur &amp; Pajak — Workforce 360</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#001428',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2942',
+        'light-on-primary-container': '#7991AF',
+        'light-secondary': '#1D4ED8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4069F2',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#001714',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#002E29',
+        'light-on-tertiary-container': '#269F93',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000B',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B0C9E8',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-cyan': '#006780',
+        'light-on-cyan': '#FFFFFF',
+        'light-cyan-container': '#B7EAFF',
+        'light-on-cyan-container': '#001F28',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(176, 201, 232, 0.25); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="mobile-backdrop" class="fixed inset-0 bg-light-scrim/40 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 min-h-[1024px] w-[260px] bg-light-primary-container text-light-on-primary flex flex-col border-r border-light-primary transition-all duration-surface-enter -translate-x-full lg:translate-x-0 shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-light-on-primary/10 shrink-0">
+        <a href="#ringkasan" class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded bg-light-secondary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px] text-light-on-secondary" aria-hidden="true">hub</span>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-headline text-title-md text-light-on-primary tracking-tight">Workforce 360</span>
+            <span class="font-body text-body-sm text-light-inverse-primary">Intelijen Organisasi</span>
+          </div>
+        </a>
+        <button type="button" onclick="toggleSidebarCollapse()" aria-label="Ciutkan bilah sisi" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded text-light-inverse-primary hover:bg-light-on-primary/10">
+          <span id="collapse-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
+        </button>
+      </div>
+
+      <nav aria-label="Navigasi Utama" class="flex-1 overflow-y-auto sidebar-scroll px-3 py-4 flex flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <a href="#ringkasan" class="flex items-center gap-3 px-3 py-2 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label">Ringkasan</span>
+          </a>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="sidebar-label px-3 py-1 font-label text-label-md uppercase tracking-wider text-light-inverse-primary">Penggajian &amp; Kompensasi</span>
+          <a href="#proses-gaji" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">payments</span>
+            <span class="sidebar-label">Proses Penggajian</span>
+          </a>
+          <a href="#struktur-gaji" aria-current="page" class="flex items-center gap-3 px-3 py-1.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">account_balance_wallet</span>
+            <span class="sidebar-label">Struktur, Lembur &amp; Pajak</span>
+          </a>
+          <a href="#slip-gaji" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">receipt_long</span>
+            <span class="sidebar-label">Manajemen Slip Gaji</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar(true)" aria-label="Buka menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <span class="font-label text-label-lg text-light-on-surface">Aturan Kompensasi &amp; Kepatuhan</span>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <select aria-label="Template Regulasi Negara" class="hidden md:block px-3 py-1.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-lg text-light-on-surface">
+            <option>Regulasi: Indonesia (PPh 21 TER &amp; BPJS)</option>
+            <option>Regulasi: Singapura (CPF &amp; IRAS)</option>
+            <option>Regulasi: Kustom Korporat</option>
+          </select>
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span>
+            <span>Simpan Aturan</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
+        <section class="flex flex-col gap-1">
+          <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant">
+            <span>Penggajian &amp; Kompensasi</span>
+            <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+            <span class="text-light-on-surface">Struktur Gaji, Tunjangan, Lembur &amp; Pajak</span>
+          </nav>
+          <h1 class="font-headline text-headline-lg text-light-on-surface">Konfigurasi Struktur Gaji &amp; Aturan Penggajian</h1>
+          <p class="font-body text-body-md text-light-on-surface-variant">Sesuaikan pita kompensasi per grade jabatan, komponen tunjangan, tarif lembur, dan skema pajak.</p>
+        </section>
+
+        <!-- Configuration Tabs -->
+        <div role="tablist" aria-label="Kategori Konfigurasi Penggajian" class="inline-flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container-low border border-light-outline-variant self-start">
+          <button role="tab" aria-selected="true" onclick="switchPayTab(&#39;grade&#39;, this)" class="px-3.5 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg">Struktur Gaji &amp; Grade</button>
+          <button role="tab" aria-selected="false" onclick="switchPayTab(&#39;komponen&#39;, this)" class="px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Tunjangan &amp; Potongan</button>
+          <button role="tab" aria-selected="false" onclick="switchPayTab(&#39;lembur&#39;, this)" class="px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg">Aturan Lembur &amp; Pajak</button>
+        </div>
+
+        <!-- Tab 1: Salary Structure & Job-Level Compensation -->
+        <section id="pay-grade" class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-hidden">
+          <div class="p-4 border-b border-light-outline-variant flex items-center justify-between">
+            <h2 class="font-title text-title-lg text-light-on-surface">Pita Kompensasi Dinamis per Level Jabatan</h2>
+            <button type="button" class="px-3 py-1.5 rounded border border-light-outline-variant font-label text-label-md text-light-on-surface hover:bg-light-surface-container-low">+ Tambah Grade</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="bg-light-surface-container-low border-b border-light-outline-variant">
+                <tr>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant">Grade / Level</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">Batas Bawah (Min)</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">Titik Tengah (Mid)</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">Batas Atas (Max)</th>
+                  <th scope="col" class="px-4 py-3 font-label text-label-md text-light-on-surface-variant text-right">Karyawan</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant">
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-on-surface">M3 — Kepala Departemen</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 18.000.000</td>
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-cyan text-right tabular-nums">Rp 23.500.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 29.000.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface-variant text-right tabular-nums">84</td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-on-surface">M2 — Manajer Lini</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 14.500.000</td>
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-cyan text-right tabular-nums">Rp 17.750.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 21.000.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface-variant text-right tabular-nums">242</td>
+                </tr>
+                <tr class="hover:bg-light-surface-container-low">
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-on-surface">S2 — Teknisi / Staf Senior</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 7.200.000</td>
+                  <td class="px-4 py-3.5 font-title text-title-md text-light-cyan text-right tabular-nums">Rp 9.100.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface text-right tabular-nums">Rp 11.000.000</td>
+                  <td class="px-4 py-3.5 font-body text-body-md text-light-on-surface-variant text-right tabular-nums">3.120</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Tab 2: Allowances & Deductions -->
+        <section id="pay-komponen" hidden class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+            <h2 class="font-title text-title-lg text-light-on-surface">Komponen Tunjangan Aktif</h2>
+            <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex justify-between items-center">
+              <div><p class="font-title text-title-md text-light-on-surface">Tunjangan Transport &amp; Makan</p><p class="font-body text-body-sm text-light-on-surface-variant">Berdasarkan hari hadir aktual</p></div>
+              <span class="font-title text-title-md text-light-on-surface tabular-nums">Rp 65.000 / hari</span>
+            </div>
+            <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant flex justify-between items-center">
+              <div><p class="font-title text-title-md text-light-on-surface">Tunjangan Shift Malam</p><p class="font-body text-body-sm text-light-on-surface-variant">Khusus Shift 3 (22:00–06:00)</p></div>
+              <span class="font-title text-title-md text-light-cyan tabular-nums">+15% / shift</span>
+            </div>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+            <h2 class="font-title text-title-lg text-light-on-surface">Komponen Potongan Wajib</h2>
+            <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex justify-between items-center">
+              <div><p class="font-title text-title-md text-light-on-surface">BPJS Kesehatan</p><p class="font-body text-body-sm text-light-on-surface-variant">4% Perusahaan · 1% Karyawan</p></div>
+              <span class="px-2 py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">Aktif</span>
+            </div>
+            <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex justify-between items-center">
+              <div><p class="font-title text-title-md text-light-on-surface">BPJS Ketenagakerjaan (JHT &amp; JP)</p><p class="font-body text-body-sm text-light-on-surface-variant">JHT 3,7%/2% · JP 2%/1%</p></div>
+              <span class="px-2 py-0.5 rounded-full bg-light-success-container text-light-on-success-container font-label text-label-md">Aktif</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Tab 3: Overtime & Tax Rules -->
+        <section id="pay-lembur" hidden class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+            <h2 class="font-title text-title-lg text-light-on-surface">Rumus Lembur (Kepmenaker No. 102)</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Upah per jam = 1/173 × Upah Tetap Bulanan.</p>
+            <ul class="flex flex-col gap-2 text-body-sm text-light-on-surface">
+              <li class="flex justify-between py-1.5 border-b border-light-outline-variant"><span>Hari Kerja Jam ke-1</span><span class="font-title tabular-nums">1,5× Upah/Jam</span></li>
+              <li class="flex justify-between py-1.5 border-b border-light-outline-variant"><span>Hari Kerja Jam ke-2 dst.</span><span class="font-title tabular-nums">2,0× Upah/Jam</span></li>
+              <li class="flex justify-between py-1.5"><span>Hari Libur Nasional (8 jam pertama)</span><span class="font-title tabular-nums">2,0× Upah/Jam</span></li>
+            </ul>
+          </article>
+          <article class="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-3">
+            <h2 class="font-title text-title-lg text-light-on-surface">Konfigurasi PPh 21 (Skema TER 2026)</h2>
+            <p class="font-body text-body-sm text-light-on-surface-variant">Kategori A, B, dan C diterapkan otomatis sesuai status PTKP karyawan.</p>
+            <div class="p-3 rounded bg-light-cyan-container/30 border border-light-outline-variant text-body-sm text-light-on-surface">
+              Metode pemotongan: <strong>Gross-Up Parsial</strong> untuk level M2 ke atas, <strong>Netto Standar</strong> untuk level operasional.
+            </div>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebarCollapse() {
+      const s = document.getElementById('app-sidebar');
+      const collapsed = s.classList.contains('w-[260px]');
+      s.classList.toggle('w-[260px]', !collapsed);
+      s.classList.toggle('w-[72px]', collapsed);
+      s.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+      document.getElementById('collapse-icon').textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+    }
+    function toggleMobileSidebar(open) {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('mobile-backdrop').classList.toggle('hidden', !open);
+    }
+    function switchPayTab(id, btn) {
+      ['grade', 'komponen', 'lembur'].forEach(t => {
+        document.getElementById('pay-' + t).hidden = (t !== id);
+      });
+      btn.parentElement.querySelectorAll('[role="tab"]').forEach(t => {
+        const active = (t === btn);
+        t.setAttribute('aria-selected', active);
+        t.className = active
+          ? 'px-3.5 py-1.5 rounded-sm bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant font-label text-label-lg'
+          : 'px-3.5 py-1.5 rounded-sm text-light-on-surface-variant hover:text-light-on-surface font-label text-label-lg';
+      });
+    }
+  </script>
+
+
+</body></html>

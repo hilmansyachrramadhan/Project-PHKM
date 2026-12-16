@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+@theme {
+  --color-light-primary: #001428;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0F2942;
+  --color-light-on-primary-container: #7991AF;
+  --color-light-secondary: #1D4ED8;
+  --color-light-on-secondary: #FFFFFF;
+  --color-light-tertiary-container: #002E29;
+  --color-light-on-tertiary-container: #269F93;
+  --color-light-error: #B91C1C;
+  --color-light-on-error: #FFFFFF;
+  --color-light-error-container: #FFDAD6;
+  --color-light-background: #F8F9FF;
+  --color-light-on-background: #0B1C30;
+  --color-light-surface: #F8F9FF;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #EFF4FF;
+  --color-light-surface-container: #E5EEFF;
+  --color-light-on-surface: #0B1C30;
+  --color-light-on-surface-variant: #43474D;
+  --color-light-outline-variant: #C3C6CE;
+  --color-light-inverse-primary: #B0C9E8;
+  --color-light-inverse-on-surface: #EAF1FF;
+  --color-light-success: #006D30;
+  --color-light-success-container: #95F8A7;
+  --color-light-warning: #9B4500;
+  --color-light-warning-container: #FFDBCA;
+  --color-light-cyan: #006780;
+  --color-light-cyan-container: #B7EAFF;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "Source Code Pro", ui-monospace, monospace;
+}
+
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  overflow: hidden;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+select {
+  padding-right: 2.25rem;
+}

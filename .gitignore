@@ -1,0 +1,23 @@
+.DS_Store
+*.log
+
+# Python Data Science Engine
+data-science-engine/.venv/
+**/__pycache__/
+**/.pytest_cache/
+*.pyc
+
+# Laravel Backend
+backend/vendor/
+backend/.env
+backend/.env.*
+!backend/.env.example
+backend/database/*.sqlite
+backend/storage/*.key
+backend/storage/logs/*.log
+
+# React Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+*.local

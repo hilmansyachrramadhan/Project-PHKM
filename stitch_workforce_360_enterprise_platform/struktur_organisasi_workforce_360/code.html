@@ -1,0 +1,380 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Struktur Organisasi — Workforce 360</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'light-primary': '#001428',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#0F2942',
+        'light-on-primary-container': '#7991AF',
+        'light-secondary': '#1D4ED8',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#4069F2',
+        'light-on-secondary-container': '#FFFBFF',
+        'light-tertiary': '#001714',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#002E29',
+        'light-on-tertiary-container': '#269F93',
+        'light-error': '#B91C1C',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000B',
+        'light-background': '#F8F9FF',
+        'light-on-background': '#0B1C30',
+        'light-surface': '#F8F9FF',
+        'light-surface-dim': '#CBDBF5',
+        'light-surface-bright': '#F8F9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#EFF4FF',
+        'light-surface-container': '#E5EEFF',
+        'light-surface-container-high': '#DCE9FF',
+        'light-surface-container-highest': '#D3E4FE',
+        'light-on-surface': '#0B1C30',
+        'light-surface-variant': '#E0E2EA',
+        'light-on-surface-variant': '#43474D',
+        'light-outline': '#74777E',
+        'light-outline-variant': '#C3C6CE',
+        'light-inverse-surface': '#213145',
+        'light-inverse-on-surface': '#EAF1FF',
+        'light-inverse-primary': '#B0C9E8',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'light-success': '#006D30',
+        'light-on-success': '#FFFFFF',
+        'light-success-container': '#95F8A7',
+        'light-on-success-container': '#00210A',
+        'light-warning': '#9B4500',
+        'light-on-warning': '#FFFFFF',
+        'light-warning-container': '#FFDBCA',
+        'light-on-warning-container': '#331200',
+        'light-cyan': '#006780',
+        'light-on-cyan': '#FFFFFF',
+        'light-cyan-container': '#B7EAFF',
+        'light-on-cyan-container': '#001F28',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'xl': '16px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Inter"', 'sans-serif'],
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.75px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-lg': ['24px', { lineHeight: '32px', letterSpacing: '-0.4px', fontWeight: '600' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '24px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.4px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .sidebar-scroll::-webkit-scrollbar { width: 4px; }
+    .sidebar-scroll::-webkit-scrollbar-thumb { background: rgba(176, 201, 232, 0.25); border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased">
+
+  <div class="min-h-[1024px] flex bg-light-background" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="mobile-backdrop" class="fixed inset-0 bg-light-scrim/40 z-30 hidden lg:hidden" onclick="toggleMobileSidebar(false)"></div>
+
+    <aside id="app-sidebar" class="fixed lg:sticky top-0 left-0 z-40 min-h-[1024px] w-[260px] bg-light-primary-container text-light-on-primary flex flex-col border-r border-light-primary transition-all duration-surface-enter -translate-x-full lg:translate-x-0 shrink-0" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="h-16 px-4 flex items-center justify-between border-b border-light-on-primary/10 shrink-0">
+        <a href="#ringkasan" class="flex items-center gap-3 min-w-0">
+          <div class="w-9 h-9 rounded bg-light-secondary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-[20px] text-light-on-secondary" aria-hidden="true">hub</span>
+          </div>
+          <div class="sidebar-label flex flex-col min-w-0">
+            <span class="font-headline text-title-md text-light-on-primary tracking-tight">Workforce 360</span>
+            <span class="font-body text-body-sm text-light-inverse-primary">Intelijen Organisasi</span>
+          </div>
+        </a>
+        <button type="button" onclick="toggleSidebarCollapse()" aria-label="Ciutkan bilah sisi" class="hidden lg:inline-flex items-center justify-center w-8 h-8 rounded text-light-inverse-primary hover:bg-light-on-primary/10">
+          <span id="collapse-icon" class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_left</span>
+        </button>
+      </div>
+
+      <nav aria-label="Navigasi Utama" class="flex-1 overflow-y-auto sidebar-scroll px-3 py-4 flex flex-col gap-5">
+        <div class="flex flex-col gap-1">
+          <a href="#ringkasan" class="flex items-center gap-3 px-3 py-2 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label">Ringkasan</span>
+          </a>
+        </div>
+        <div class="flex flex-col gap-1">
+          <span class="sidebar-label px-3 py-1 font-label text-label-md uppercase tracking-wider text-light-inverse-primary">Tenaga Kerja</span>
+          <a href="#karyawan" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">groups</span>
+            <span class="sidebar-label">Karyawan</span>
+          </a>
+          <a href="#struktur" aria-current="page" class="flex items-center gap-3 px-3 py-1.5 rounded bg-light-secondary text-light-on-secondary font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">account_tree</span>
+            <span class="sidebar-label">Struktur Organisasi</span>
+          </a>
+          <a href="#posisi" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">badge</span>
+            <span class="sidebar-label">Posisi &amp; Level Jabatan</span>
+          </a>
+          <a href="#rekrutmen" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">person_search</span>
+            <span class="sidebar-label">Rekrutmen</span>
+          </a>
+          <a href="#pelatihan" class="flex items-center gap-3 px-3 py-1.5 rounded text-light-inverse-on-surface hover:bg-light-on-primary/10 font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px] shrink-0" aria-hidden="true">school</span>
+            <span class="sidebar-label">Pelatihan &amp; Kompetensi</span>
+          </a>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <header class="sticky top-0 z-20 h-16 bg-light-surface-container-lowest border-b border-light-outline-variant px-4 lg:px-6 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 flex-1 min-w-0">
+          <button type="button" onclick="toggleMobileSidebar(true)" aria-label="Buka menu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant text-light-on-surface">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">menu</span>
+          </button>
+          <div class="relative flex-1 min-w-0 max-w-md hidden sm:block">
+            <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input type="search" aria-label="Cari unit organisasi" placeholder="Cari divisi, unit kerja, atau kepala unit..." class="w-full pl-9 pr-4 py-1.5 rounded bg-light-surface border border-light-outline-variant text-body-md text-light-on-surface placeholder:text-light-on-surface-variant">
+          </div>
+        </div>
+        <div class="flex items-center gap-2.5 shrink-0">
+          <div class="hidden xl:flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-surface border border-light-outline-variant">
+            <span class="material-symbols-outlined text-[16px] text-light-primary" aria-hidden="true">category</span>
+            <select aria-label="Template Struktur Industri" class="bg-transparent border-0 p-0 pr-5 font-label text-label-lg text-light-on-surface focus:ring-0">
+              <option>Template: Korporat Multi-Cabang</option>
+              <option>Template: Rumah Sakit &amp; Klinis</option>
+              <option>Template: Jaringan Restoran / F&amp;B</option>
+              <option>Template: Instansi Pemerintah</option>
+            </select>
+          </div>
+          <button type="button" class="inline-flex items-center gap-2 px-4 py-2 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span>Tambah Unit Kerja</span>
+          </button>
+        </div>
+      </header>
+
+      <main class="flex-1 p-4 lg:p-6 max-w-[1600px] w-full mx-auto flex flex-col gap-6">
+        <section class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+          <div class="flex flex-col gap-1">
+            <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant">
+              <span>Manajemen Tenaga Kerja</span>
+              <span class="material-symbols-outlined text-[14px]" aria-hidden="true">chevron_right</span>
+              <span class="text-light-on-surface">Struktur Organisasi</span>
+            </nav>
+            <h1 class="font-headline text-headline-lg text-light-on-surface">Struktur Organisasi Dinamis</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Hierarki unit kerja yang dapat dikonfigurasi sesuai model operasional organisasi.</p>
+          </div>
+          <div class="inline-flex items-center p-1 rounded bg-light-surface-container-low border border-light-outline-variant self-start">
+            <button type="button" class="px-3 py-1 rounded-sm bg-light-surface-container-lowest border border-light-outline-variant font-label text-label-md text-light-on-surface">Bagan Hierarki</button>
+            <button type="button" class="px-3 py-1 rounded-sm font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">Daftar Unit</button>
+          </div>
+        </section>
+
+        <!-- Interactive Org Tree Canvas + Unit Inspector -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <!-- Left: Org Hierarchy Tree -->
+          <div class="lg:col-span-8 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-6 flex flex-col items-center gap-6 overflow-x-auto">
+            <!-- Root Node -->
+            <button type="button" onclick="selectUnit(&#39;Direktorat Utama&#39;, &#39;PT Nusantara Sentosa Tbk&#39;, &#39;Budi Santoso&#39;, &#39;12.480&#39;, &#39;42 Cabang&#39;, &#39;94,2&#39;)" class="w-72 p-4 rounded-lg bg-light-primary text-light-on-primary text-left border border-light-primary hover:bg-light-primary-container transition-colors">
+              <div class="flex items-center justify-between">
+                <span class="font-label text-label-md text-light-inverse-primary uppercase">Pusat Korporat</span>
+                <span class="font-mono text-mono-sm text-light-inverse-on-surface tabular-nums">12.480 SDM</span>
+              </div>
+              <p class="font-title text-title-lg mt-1">Direktorat Utama</p>
+              <p class="font-body text-body-sm text-light-inverse-primary mt-0.5">Budi Santoso · Direktur Operasional</p>
+            </button>
+
+            <!-- Connector -->
+            <div class="w-px h-6 bg-light-outline-variant"></div>
+
+            <!-- Level 2 Divisions -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+              <button type="button" onclick="selectUnit(&#39;Divisi Operasional &amp; Pabrik&#39;, &#39;Manufaktur &amp; Logistik&#39;, &#39;Hendro Susanto&#39;, &#39;6.840&#39;, &#39;18 Lokasi&#39;, &#39;86,4&#39;)" class="p-4 rounded-lg bg-light-surface-container-low border border-light-secondary text-left hover:bg-light-surface-container transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-light-cyan-container text-light-on-cyan-container font-label text-label-md">Shift Aktif</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">6.840 SDM</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface mt-2">Operasional &amp; Pabrik</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Hendro Susanto · VP Operasional</p>
+                <div class="mt-3 pt-2 border-t border-light-outline-variant flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>6 Sub-unit</span>
+                  <span class="font-label text-light-secondary">Terpilih</span>
+                </div>
+              </button>
+
+              <button type="button" onclick="selectUnit(&#39;Divisi Layanan &amp; Ritel&#39;, &#39;Cabang Komersial&#39;, &#39;Ratna Sari&#39;, &#39;3.920&#39;, &#39;24 Cabang&#39;, &#39;91,2&#39;)" class="p-4 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-left hover:border-light-secondary transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container text-light-on-surface font-label text-label-md">Hibrida</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">3.920 SDM</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface mt-2">Layanan &amp; Ritel</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Ratna Sari · VP Komersial</p>
+                <div class="mt-3 pt-2 border-t border-light-outline-variant flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>4 Wilayah</span>
+                  <span>Lihat detail</span>
+                </div>
+              </button>
+
+              <button type="button" onclick="selectUnit(&#39;Divisi Korporat &amp; Keuangan&#39;, &#39;Kantor Pusat Jakarta&#39;, &#39;Ahmad Fauzi&#39;, &#39;1.720&#39;, &#39;1 Kantor Pusat&#39;, &#39;94,8&#39;)" class="p-4 rounded-lg bg-light-surface-container-lowest border border-light-outline-variant text-left hover:border-light-secondary transition-colors">
+                <div class="flex items-center justify-between">
+                  <span class="px-2 py-0.5 rounded bg-light-surface-container text-light-on-surface font-label text-label-md">Tetap</span>
+                  <span class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">1.720 SDM</span>
+                </div>
+                <p class="font-title text-title-md text-light-on-surface mt-2">Korporat &amp; Keuangan</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant mt-0.5">Ahmad Fauzi · Kepala Keuangan</p>
+                <div class="mt-3 pt-2 border-t border-light-outline-variant flex items-center justify-between text-body-sm text-light-on-surface-variant">
+                  <span>5 Departemen</span>
+                  <span>Lihat detail</span>
+                </div>
+              </button>
+            </div>
+
+            <!-- Level 3 Sub-units under Operasional -->
+            <div class="w-full pt-4 border-t border-light-outline-variant flex flex-col gap-3">
+              <span class="font-label text-label-md text-light-on-surface-variant">Sub-Unit di Bawah Operasional &amp; Pabrik</span>
+              <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex items-center justify-between">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface">Pabrik Cikarang</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Rina Wijaya · 2.310 SDM</p>
+                  </div>
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-error" title="Perlu perhatian"></span>
+                </div>
+                <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex items-center justify-between">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface">Logistik Surabaya</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Hendra K. · 1.150 SDM</p>
+                  </div>
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-warning" title="Peringatan"></span>
+                </div>
+                <div class="p-3 rounded bg-light-surface border border-light-outline-variant flex items-center justify-between">
+                  <div>
+                    <p class="font-title text-title-md text-light-on-surface">Gudang Semarang</p>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">Dian P. · 740 SDM</p>
+                  </div>
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-success" title="Optimal"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Selected Unit Inspector -->
+          <aside class="lg:col-span-4 bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 flex flex-col gap-5">
+            <div class="pb-3 border-b border-light-outline-variant">
+              <span class="font-label text-label-md text-light-cyan uppercase tracking-wider">Inspektor Unit Kerja</span>
+              <h2 id="unit-name" class="font-headline text-headline-md text-light-on-surface mt-1">Divisi Operasional &amp; Pabrik</h2>
+              <p id="unit-sub" class="font-body text-body-sm text-light-on-surface-variant">Manufaktur &amp; Logistik</p>
+            </div>
+
+            <dl class="grid grid-cols-2 gap-4">
+              <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+                <dt class="font-label text-label-md text-light-on-surface-variant">Total SDM</dt>
+                <dd id="unit-headcount" class="font-headline text-headline-md text-light-on-surface tabular-nums mt-0.5">6.840</dd>
+              </div>
+              <div class="p-3 rounded bg-light-surface-container-low border border-light-outline-variant">
+                <dt class="font-label text-label-md text-light-on-surface-variant">Indeks Kinerja</dt>
+                <dd id="unit-kpi" class="font-headline text-headline-md text-light-cyan tabular-nums mt-0.5">86,4</dd>
+              </div>
+            </dl>
+
+            <div class="flex flex-col gap-2 text-body-sm">
+              <div class="flex justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="text-light-on-surface-variant">Kepala Unit</span>
+                <span id="unit-lead" class="font-title text-light-on-surface">Hendro Susanto</span>
+              </div>
+              <div class="flex justify-between py-1.5 border-b border-light-outline-variant">
+                <span class="text-light-on-surface-variant">Cakupan Lokasi</span>
+                <span id="unit-loc" class="font-title text-light-on-surface">18 Lokasi</span>
+              </div>
+            </div>
+
+            <button type="button" class="w-full py-2 px-4 rounded bg-light-primary text-light-on-primary hover:bg-light-primary-container font-label text-label-lg">Kelola Struktur &amp; Pelaporan</button>
+          </aside>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    function toggleSidebarCollapse() {
+      const s = document.getElementById('app-sidebar');
+      const collapsed = s.classList.contains('w-[260px]');
+      s.classList.toggle('w-[260px]', !collapsed);
+      s.classList.toggle('w-[72px]', collapsed);
+      s.querySelectorAll('.sidebar-label').forEach(el => el.classList.toggle('hidden', collapsed));
+      document.getElementById('collapse-icon').textContent = collapsed ? 'dock_to_right' : 'dock_to_left';
+    }
+    function toggleMobileSidebar(open) {
+      document.getElementById('app-sidebar').classList.toggle('-translate-x-full', !open);
+      document.getElementById('mobile-backdrop').classList.toggle('hidden', !open);
+    }
+    function selectUnit(name, sub, lead, count, loc, kpi) {
+      document.getElementById('unit-name').textContent = name;
+      document.getElementById('unit-sub').textContent = sub;
+      document.getElementById('unit-lead').textContent = lead;
+      document.getElementById('unit-headcount').textContent = count;
+      document.getElementById('unit-loc').textContent = loc;
+      document.getElementById('unit-kpi').textContent = kpi;
+    }
+  </script>
+
+
+</body></html>

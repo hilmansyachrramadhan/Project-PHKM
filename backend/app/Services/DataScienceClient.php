@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Services;
+
+use Illuminate\Support\Facades\Http;
+
+class DataScienceClient
+{
+    private string $baseUrl;
+    private string $serviceToken;
+
+    public function __construct()
+    {
+        $this->baseUrl = rtrim((string) env('WF360_DS_URL', 'http://127.0.0.1:8002'), '/');
+        $this->serviceToken = (string) env('WF360_DS_SERVICE_TOKEN', 'wf360-internal-ds-token-dev');
+    }
+
+    public function post(string $path, array $payload): array
+    {
+        $response = Http::timeout(10)
+            ->withHeaders(['X-Service-Token' => $this->serviceToken])
+            ->post($this->baseUrl.$path, $payload);
+
+        $response->throw();
+
+        return $response->json();
+    }
+
+    public function get(string $path): array
+    {
+        $response = Http::timeout(10)
+            ->withHeaders(['X-Service-Token' => $this->serviceToken])
+            ->get($this->baseUrl.$path);
+
+        $response->throw();
+
+        return $response->json();
+    }
+}

@@ -1,0 +1,136 @@
+import type { ReactNode } from 'react';
+
+export function PageHeader({
+  title,
+  subtitle,
+  actions,
+}: {
+  title: string;
+  subtitle?: string;
+  actions?: ReactNode;
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+      <div>
+        <h1 className="text-2xl font-semibold text-light-on-surface tracking-tight">{title}</h1>
+        {subtitle && <p className="text-sm text-light-on-surface-variant mt-1">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex items-center gap-2.5 flex-wrap">{actions}</div>}
+    </div>
+  );
+}
+
+export function KpiCard({
+  label,
+  value,
+  hint,
+  tone = 'default',
+}: {
+  label: string;
+  value: string | number;
+  hint?: string;
+  tone?: 'default' | 'success' | 'warning' | 'error' | 'cyan';
+}) {
+  const accent = {
+    default: 'text-light-on-surface',
+    success: 'text-light-success',
+    warning: 'text-light-warning',
+    error: 'text-light-error',
+    cyan: 'text-light-cyan',
+  }[tone];
+
+  return (
+    <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-4">
+      <div className="text-xs font-medium text-light-on-surface-variant uppercase tracking-wide">{label}</div>
+      <div className={`text-2xl font-bold mt-1.5 tabular-nums ${accent}`}>{value}</div>
+      {hint && <div className="text-xs text-light-on-surface-variant mt-1">{hint}</div>}
+    </div>
+  );
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  const normalized = status.toLowerCase();
+  let cls = 'bg-light-surface-container text-light-on-surface';
+  if (['active', 'approved', 'paid', 'sent', 'connected', 'committed', 'published', 'present'].includes(normalized)) {
+    cls = 'bg-light-success-container text-light-success';
+  } else if (['submitted', 'under_review', 'prepared', 'calculated', 'validated', 'warning', 'late', 'draft'].includes(normalized)) {
+    cls = 'bg-light-warning-container text-light-warning';
+  } else if (['rejected', 'inactive', 'error', 'disconnected', 'absent'].includes(normalized)) {
+    cls = 'bg-light-error-container text-light-error';
+  }
+
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${cls}`}>
+      {status}
+    </span>
+  );
+}
+
+export function SlideDrawer({
+  open,
+  title,
+  subtitle,
+  onClose,
+  children,
+  footer,
+}: {
+  open: boolean;
+  title: string;
+  subtitle?: string;
+  onClose: () => void;
+  children: ReactNode;
+  footer?: ReactNode;
+}) {
+  if (!open) return null;
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
+      <aside
+        className="w-full max-w-md h-screen max-h-screen bg-light-surface-container-lowest border-l border-light-outline-variant shadow-xl flex flex-col overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-6 py-4 border-b border-light-outline-variant flex items-start justify-between gap-3 shrink-0">
+          <div>
+            {subtitle && <div className="text-xs font-semibold text-light-cyan uppercase tracking-wider">{subtitle}</div>}
+            <h3 className="text-lg font-semibold text-light-on-surface mt-0.5">{title}</h3>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup panel"
+            className="w-8 h-8 rounded border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low"
+          >
+            <span className="material-symbols-outlined text-[18px]">close</span>
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6 space-y-4">{children}</div>
+
+        {footer && (
+          <div className="px-6 py-4 border-t border-light-outline-variant bg-light-surface-container-lowest flex items-center justify-end gap-2.5 shrink-0">
+            {footer}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}
+
+export function AccessDeniedState({ permission }: { permission?: string }) {
+  return (
+    <div className="max-w-lg mx-auto mt-16 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl p-8 text-center">
+      <div className="w-12 h-12 rounded-full bg-light-error-container text-light-error mx-auto flex items-center justify-center mb-4">
+        <span className="material-symbols-outlined text-[24px]">lock</span>
+      </div>
+      <h2 className="text-xl font-semibold text-light-on-surface">Akses Tidak Diizinkan</h2>
+      <p className="text-sm text-light-on-surface-variant mt-2">
+        Role dan cakupan akses Anda saat ini tidak memiliki izin untuk membuka halaman atau data ini.
+      </p>
+      {permission && (
+        <div className="mt-4 inline-block px-3 py-1 rounded bg-light-surface-container-low text-xs font-mono text-light-on-surface">
+          Diperlukan: {permission}
+        </div>
+      )}
+    </div>
+  );
+}
