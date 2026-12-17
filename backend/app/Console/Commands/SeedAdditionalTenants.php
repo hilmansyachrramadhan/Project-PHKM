@@ -139,7 +139,7 @@ class SeedAdditionalTenants extends Command
             'status' => 'active',
         ]);
         DB::table('user_tenant_memberships')->insert([
-            'user_id' => $adminUser->id, 'tenant_id' => $tid, 'status' => 'active', 'is_default' => 1, 'created_at' => $now, 'updated_at' => $now,
+            'user_id' => $adminUser->id, 'tenant_id' => $tid, 'status' => 'active', 'is_default' => true, 'created_at' => $now, 'updated_at' => $now,
         ]);
         if ($superRoleId) {
             DB::table('user_roles')->insert([
@@ -152,7 +152,7 @@ class SeedAdditionalTenants extends Command
 
         if ($platformUser) {
             DB::table('user_tenant_memberships')->insertOrIgnore([
-                'user_id' => $platformUser->id, 'tenant_id' => $tid, 'status' => 'active', 'is_default' => 0, 'created_at' => $now, 'updated_at' => $now,
+                'user_id' => $platformUser->id, 'tenant_id' => $tid, 'status' => 'active', 'is_default' => false, 'created_at' => $now, 'updated_at' => $now,
             ]);
             DB::table('user_data_scopes')->insertOrIgnore([
                 'user_id' => $platformUser->id, 'tenant_id' => $tid, 'scope_type' => 'tenant', 'scope_id' => null, 'created_at' => $now, 'updated_at' => $now,
@@ -618,7 +618,7 @@ class SeedAdditionalTenants extends Command
                     'transaction_count' => mt_rand(40, 160),
                     'customer_volume' => mt_rand(55, 220),
                     'total_sales' => mt_rand(12, 48) * 1_000_000,
-                    'is_promo' => $d % 5 === 0 ? 1 : 0,
+                    'is_promo' => ($d % 5 === 0),
                     'created_at' => $now,
                     'updated_at' => $now,
                 ];
@@ -748,8 +748,8 @@ class SeedAdditionalTenants extends Command
         $this->insertChunked('inventory_balances', $invRows);
 
         DB::table('training_courses')->insert([
-            ['tenant_id' => $tid, 'title' => "Keselamatan Kerja & SOP {$spec['industry']}", 'category' => 'Kepatuhan', 'mandatory' => 1, 'enrolled_count' => $activeEmps->count(), 'completion_rate' => round(mt_rand(860, 975) / 10, 1), 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
-            ['tenant_id' => $tid, 'title' => 'Kepemimpinan Supervisor Operasional', 'category' => 'Manajerial', 'mandatory' => 0, 'enrolled_count' => 24, 'completion_rate' => round(mt_rand(790, 940) / 10, 1), 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+            ['tenant_id' => $tid, 'title' => "Keselamatan Kerja & SOP {$spec['industry']}", 'category' => 'Kepatuhan', 'mandatory' => true, 'enrolled_count' => $activeEmps->count(), 'completion_rate' => round(mt_rand(860, 975) / 10, 1), 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
+            ['tenant_id' => $tid, 'title' => 'Kepemimpinan Supervisor Operasional', 'category' => 'Manajerial', 'mandatory' => false, 'enrolled_count' => 24, 'completion_rate' => round(mt_rand(790, 940) / 10, 1), 'status' => 'active', 'created_at' => $now, 'updated_at' => $now],
         ]);
 
         DB::table('integration_connections')->insert([

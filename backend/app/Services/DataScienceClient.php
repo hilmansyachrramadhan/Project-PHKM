@@ -12,15 +12,18 @@ class DataScienceClient
     public function __construct()
     {
         $rawUrl = rtrim((string) config('services.wf360_ds.url', 'http://127.0.0.1:8002'), '/');
-        $this->baseUrl = str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')
-            ? $rawUrl
-            : 'http://'.$rawUrl;
+        if (str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')) {
+            $this->baseUrl = $rawUrl;
+        } else {
+            $scheme = str_contains($rawUrl, '.onrender.com') ? 'https://' : 'http://';
+            $this->baseUrl = $scheme.$rawUrl;
+        }
         $this->serviceToken = (string) config('services.wf360_ds.token', 'wf360-internal-ds-token-dev');
     }
 
     public function post(string $path, array $payload): array
     {
-        $response = Http::timeout(10)
+        $response = Http::timeout(25)
             ->withHeaders(['X-Service-Token' => $this->serviceToken])
             ->post($this->baseUrl.$path, $payload);
 
@@ -31,7 +34,7 @@ class DataScienceClient
 
     public function get(string $path): array
     {
-        $response = Http::timeout(10)
+        $response = Http::timeout(25)
             ->withHeaders(['X-Service-Token' => $this->serviceToken])
             ->get($this->baseUrl.$path);
 

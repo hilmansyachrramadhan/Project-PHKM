@@ -34,7 +34,7 @@ class DataScienceController extends Controller
         $history = empty($branchIds) ? [] : DB::table('ds_workforce_demand_history')
             ->where('tenant_id', $tenantId)
             ->whereIn('branch_id', $branchIds)
-            ->selectRaw('month, SUM(daily_sales) as total_sales, SUM(transaction_count) as transactions, ROUND(AVG(workload_index), 2) as avg_workload_index, ROUND(AVG(target_staff_required), 1) as avg_target_staff')
+            ->selectRaw('month, SUM(daily_sales) as total_sales, SUM(transaction_count) as transactions, ROUND(CAST(AVG(workload_index) AS numeric), 2) as avg_workload_index, ROUND(CAST(AVG(target_staff_required) AS numeric), 1) as avg_target_staff')
             ->groupBy('month')
             ->orderBy('month')
             ->get()

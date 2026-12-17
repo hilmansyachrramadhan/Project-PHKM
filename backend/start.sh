@@ -21,6 +21,11 @@ if [ "${USER_COUNT:-0}" = "0" ]; then
   php artisan db:seed --force --no-interaction
 fi
 
+TENANT_COUNT="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\Tenant::count();")"
+if [ "${TENANT_COUNT:-0}" -le "2" ]; then
+  php artisan workforce:seed-tenants --enrich-samudra --no-interaction
+fi
+
 if [ "${WF360_IMPORT_MASTER_ON_BOOT:-false}" = "true" ] && [ -d "${WF360_MASTER_DATASET_PATH:-../workforce360_dummy_dataset}" ]; then
   EMP_COUNT="$(php -r "require 'vendor/autoload.php'; \$app = require 'bootstrap/app.php'; \$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); echo App\Models\Employee::count();")"
   if [ "${EMP_COUNT:-0}" -lt 100 ]; then

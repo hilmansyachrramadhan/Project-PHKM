@@ -1,9 +1,3 @@
-databases:
-  - name: workforce360-db
-    plan: free
-    databaseName: workforce360
-    user: workforce360
-
 services:
   - type: web
     name: workforce360-ds
@@ -32,15 +26,15 @@ services:
         value: stderr
       - key: DB_CONNECTION
         value: pgsql
+      - key: DB_SSLMODE
+        value: require
       - key: DB_URL
-        fromDatabase:
-          name: workforce360-db
-          property: connectionString
+        sync: false
       - key: WF360_DS_URL
         fromService:
           type: web
           name: workforce360-ds
-          property: hostport
+          property: host
       - key: WF360_DS_SERVICE_TOKEN
         fromService:
           type: web

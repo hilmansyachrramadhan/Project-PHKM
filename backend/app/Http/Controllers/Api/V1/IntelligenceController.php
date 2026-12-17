@@ -231,7 +231,7 @@ class IntelligenceController extends Controller
             $dsBranchMonthlyQ->whereIn('branch_id', $allowedBranchIds ?: [-1]);
         }
         $dsMonthlyPerf = $dsBranchMonthlyQ
-            ->selectRaw('month, ROUND(AVG(productivity_index), 1) as avg_idx')
+            ->selectRaw('month, ROUND(CAST(AVG(productivity_index) AS numeric), 1) as avg_idx')
             ->groupBy('month')
             ->pluck('avg_idx', 'month');
 
@@ -242,7 +242,7 @@ class IntelligenceController extends Controller
             $empMonthlyPerfQ->whereIn('branch_id', $allowedBranchIds ?: [-1]);
         }
         $empMonthlyPerf = $empMonthlyPerfQ
-            ->selectRaw('evaluation_period, ROUND(AVG(achievement_pct), 1) as avg_pct')
+            ->selectRaw('evaluation_period, ROUND(CAST(AVG(achievement_pct) AS numeric), 1) as avg_pct')
             ->groupBy('evaluation_period')
             ->pluck('avg_pct', 'evaluation_period');
 
@@ -768,7 +768,7 @@ class IntelligenceController extends Controller
                 $salesQuery->whereIn('daily_sales.branch_id', $allowedBranchIds ?: [-1]);
             }
             $rows = $salesQuery
-                ->selectRaw('branches.name as branch_name, ROUND(SUM(daily_sales.total_sales), 0) as total_sales_idr, SUM(daily_sales.transaction_count) as total_transactions')
+                ->selectRaw('branches.name as branch_name, ROUND(CAST(SUM(daily_sales.total_sales) AS numeric), 0) as total_sales_idr, SUM(daily_sales.transaction_count) as total_transactions')
                 ->groupBy('branches.name')
                 ->orderByDesc('total_sales_idr')
                 ->get();
@@ -927,7 +927,7 @@ class IntelligenceController extends Controller
                 $q->join('tenants', 'tenants.id', '=', 'attendance_events.tenant_id');
             }
             $applyScope($q, 'attendance_events.tenant_id', 'attendance_events.branch_id');
-            $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, ROUND(COALESCE(SUM(attendance_events.overtime_minutes), 0) / 60.0, 1) as jam_lembur, COUNT(*) as total_presensi, SUM(attendance_events.late_minutes) as menit_terlambat")
+            $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, ROUND(CAST(COALESCE(SUM(attendance_events.overtime_minutes), 0) / 60.0 AS numeric), 1) as jam_lembur, COUNT(*) as total_presensi, SUM(attendance_events.late_minutes) as menit_terlambat")
                 ->groupBy('employees.id', 'employees.employee_number', 'employees.full_name', 'branches.name');
             if ($allTenants) {
                 $q->addSelect(DB::raw("'Tinggi' as kategori"))->groupBy('tenants.code');
@@ -995,7 +995,7 @@ class IntelligenceController extends Controller
             } else {
                 $q->where('employee_performance_records.achievement_pct', '>=', 90)->orderByDesc('employee_performance_records.achievement_pct');
             }
-            $all = $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, employee_performance_records.evaluation_period as periode, employee_performance_records.kpi_code as kode_kpi, ROUND(employee_performance_records.achievement_pct, 1) as pencapaian_pct, employee_performance_records.status as status")
+            $all = $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, employee_performance_records.evaluation_period as periode, employee_performance_records.kpi_code as kode_kpi, ROUND(CAST(employee_performance_records.achievement_pct AS numeric), 1) as pencapaian_pct, employee_performance_records.status as status")
                 ->get()
                 ->map(fn ($r) => (array) $r);
         } elseif ($intent === 'sales_by_branch') {
@@ -1005,8 +1005,8 @@ class IntelligenceController extends Controller
                 $q->join('tenants', 'tenants.id', '=', 'daily_sales.tenant_id');
             }
             $applyScope($q, 'daily_sales.tenant_id', 'daily_sales.branch_id');
-            $q->where('daily_sales.is_promo', $tab === 'promo_sales' ? 1 : 0);
-            $all = $q->selectRaw("daily_sales.sales_date as tanggal, {$branchExpr} as cabang, daily_sales.transaction_count as transaksi, daily_sales.customer_volume as pelanggan, ROUND(daily_sales.total_sales, 0) as total_penjualan_idr")
+            $q->where('daily_sales.is_promo', $tab === 'promo_sales');
+            $all = $q->selectRaw("daily_sales.sales_date as tanggal, {$branchExpr} as cabang, daily_sales.transaction_count as transaksi, daily_sales.customer_volume as pelanggan, ROUND(CAST(daily_sales.total_sales AS numeric), 0) as total_penjualan_idr")
                 ->orderByDesc('daily_sales.sales_date')
                 ->orderByDesc('total_penjualan_idr')
                 ->get()
@@ -1053,7 +1053,7 @@ class IntelligenceController extends Controller
             } else {
                 $q->whereIn('expenses.status', ['approved', 'paid']);
             }
-            $all = $q->selectRaw("expenses.reference_no as referensi, expenses.title as judul_pengeluaran, expenses.category as kategori, {$branchExpr} as cabang, expenses.expense_date as tanggal, ROUND(expenses.amount, 0) as nominal_idr, expenses.status as status")
+            $all = $q->selectRaw("expenses.reference_no as referensi, expenses.title as judul_pengeluaran, expenses.category as kategori, {$branchExpr} as cabang, expenses.expense_date as tanggal, ROUND(CAST(expenses.amount AS numeric), 0) as nominal_idr, expenses.status as status")
                 ->orderByDesc('expenses.expense_date')
                 ->get()
                 ->map(fn ($r) => (array) $r);
@@ -1082,7 +1082,7 @@ class IntelligenceController extends Controller
             } else {
                 $q->where('payroll_items.overtime_pay', '<=', 0)->orderByDesc('payroll_items.net_pay');
             }
-            $all = $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, payroll_runs.run_number as nomor_run, ROUND(payroll_items.base_salary, 0) as gaji_pokok_idr, ROUND(payroll_items.overtime_pay, 0) as lembur_idr, ROUND(payroll_items.net_pay, 0) as take_home_idr")
+            $all = $q->selectRaw("employees.id as employee_id, employees.employee_number as nip, employees.full_name as nama_karyawan, {$branchExpr} as cabang, payroll_runs.run_number as nomor_run, ROUND(CAST(payroll_items.base_salary AS numeric), 0) as gaji_pokok_idr, ROUND(CAST(payroll_items.overtime_pay AS numeric), 0) as lembur_idr, ROUND(CAST(payroll_items.net_pay AS numeric), 0) as take_home_idr")
                 ->get()
                 ->map(fn ($r) => (array) $r);
         } else {
