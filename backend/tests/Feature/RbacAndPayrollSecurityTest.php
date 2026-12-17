@@ -678,4 +678,33 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->getJson('/api/v1/ai/details?intent=payroll_cost_summary&tab=with_overtime')->assertStatus(403);
         $this->getJson('/api/v1/ai/details?intent=budget_summary&tab=paid_expenses')->assertStatus(403);
     }
+
+    public function test_platform_all_tenants_scope_across_hr_payroll_and_master_data_and_anti_bypass(): void
+    {
+        $tenantAdmin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($tenantAdmin);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/schedules')->assertStatus(403);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/payroll/runs')->assertStatus(403);
+
+        $platform = User::where('email', 'platform@workforce360.id')->firstOrFail();
+        Sanctum::actingAs($platform);
+
+        $schedules = $this->withHeader('X-Tenant-Scope', 'all')
+            ->getJson('/api/v1/schedules?per_page=20')
+            ->assertStatus(200);
+        $scheduleNames = collect($schedules->json('data.employees'))->pluck('full_name')->all();
+        $this->assertContains('Rina Wijaya', $scheduleNames);
+        $this->assertContains('Fajar Pratama (Samudra)', $scheduleNames);
+        $this->assertSame(6, $schedules->json('meta.total'));
+
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/attendance')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/leaves')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/payroll/runs')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/budgets')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/positions')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')
+            ->getJson('/api/v1/master-data/overview')
+            ->assertStatus(200)
+            ->assertJsonPath('data.employees_count', 6);
+    }
 }

@@ -49,7 +49,7 @@ const TABS: { key: MasterTabKey; label: string; permission: string }[] = [
 ];
 
 export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTabKey }) {
-  const { activeTenant, hasPermission, refreshMenus } = useAuth();
+  const { scopeKey, hasPermission, refreshMenus } = useAuth();
   const canManageOrg = hasPermission('hr.organization.manage');
   const canManageMenu = hasPermission('admin.role.manage');
   const canManageRetail = hasPermission('finance.budget.manage') || hasPermission('admin.system.manage');
@@ -124,7 +124,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
     } finally {
       setLoading(false);
     }
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -138,7 +138,7 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
     } catch (e: any) {
       setErr(e?.message ?? 'Gagal memuat data karyawan.');
     }
-  }, [empPage, search, empBranchFilter, empStatusFilter, activeTenant?.id]);
+  }, [empPage, search, empBranchFilter, empStatusFilter, scopeKey]);
 
   useEffect(() => {
     load();

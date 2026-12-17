@@ -449,12 +449,14 @@ class IntelligenceController extends Controller
     public function operationsOverview(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $allowedBranchIds = $allTenants ? null : $this->scopedBranchIds($request->user(), $tenantId);
 
-        $salesQ = DB::table('daily_sales')->where('daily_sales.tenant_id', $tenantId);
-        $tasksQ = DB::table('operational_tasks')->where('operational_tasks.tenant_id', $tenantId);
-        $invQ = DB::table('inventory_balances')->where('inventory_balances.tenant_id', $tenantId);
-        $prQ = DB::table('purchase_requests')->where('purchase_requests.tenant_id', $tenantId);
+        $salesQ = DB::table('daily_sales')->whereIn('daily_sales.tenant_id', $targetTenantIds);
+        $tasksQ = DB::table('operational_tasks')->whereIn('operational_tasks.tenant_id', $targetTenantIds);
+        $invQ = DB::table('inventory_balances')->whereIn('inventory_balances.tenant_id', $targetTenantIds);
+        $prQ = DB::table('purchase_requests')->whereIn('purchase_requests.tenant_id', $targetTenantIds);
 
         if ($allowedBranchIds !== null) {
             $ids = $allowedBranchIds ?: [-1];
@@ -471,8 +473,8 @@ class IntelligenceController extends Controller
                 'open_operational_tasks' => (int) (clone $tasksQ)->where('status', '!=', 'completed')->count(),
                 'inventory_units' => (int) (clone $invQ)->sum('quantity_on_hand'),
                 'purchase_requests_count' => (int) (clone $prQ)->count(),
-                'suppliers_count' => (int) DB::table('suppliers')->where('tenant_id', $tenantId)->count(),
-                'products_count' => (int) DB::table('products')->where('tenant_id', $tenantId)->count(),
+                'suppliers_count' => (int) DB::table('suppliers')->whereIn('tenant_id', $targetTenantIds)->count(),
+                'products_count' => (int) DB::table('products')->whereIn('tenant_id', $targetTenantIds)->count(),
             ],
             'recent_daily_sales' => (clone $salesQ)
                 ->join('branches', 'branches.id', '=', 'daily_sales.branch_id')
@@ -490,12 +492,14 @@ class IntelligenceController extends Controller
     public function performance(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $allowedBranchIds = $allTenants ? null : $this->scopedBranchIds($request->user(), $tenantId);
 
         $perfQ = DB::table('employee_performance_records')
             ->join('employees', 'employees.id', '=', 'employee_performance_records.employee_id')
             ->join('branches', 'branches.id', '=', 'employee_performance_records.branch_id')
-            ->where('employee_performance_records.tenant_id', $tenantId);
+            ->whereIn('employee_performance_records.tenant_id', $targetTenantIds);
 
         if ($allowedBranchIds !== null) {
             $perfQ->whereIn('employee_performance_records.branch_id', $allowedBranchIds ?: [-1]);
@@ -521,12 +525,14 @@ class IntelligenceController extends Controller
     public function overtime(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $allowedBranchIds = $this->scopedBranchIds($request->user(), $tenantId);
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $allowedBranchIds = $allTenants ? null : $this->scopedBranchIds($request->user(), $tenantId);
 
         $otQ = DB::table('overtime_records')
             ->join('employees', 'employees.id', '=', 'overtime_records.employee_id')
             ->join('branches', 'branches.id', '=', 'overtime_records.branch_id')
-            ->where('overtime_records.tenant_id', $tenantId);
+            ->whereIn('overtime_records.tenant_id', $targetTenantIds);
 
         if ($allowedBranchIds !== null) {
             $otQ->whereIn('overtime_records.branch_id', $allowedBranchIds ?: [-1]);
@@ -553,21 +559,22 @@ class IntelligenceController extends Controller
     public function documentsWorkflows(Request $request)
     {
         $tenantId = $this->tenantContext->id();
+        $targetTenantIds = $this->tenantContext->isAllTenantsScope() ? $this->scope->activeTenantIds() : [$tenantId];
 
         return ApiResponse::success([
             'summary' => [
-                'documents_count' => (int) DB::table('document_metadata')->where('tenant_id', $tenantId)->count(),
-                'workflows_count' => (int) DB::table('workflow_instances')->where('tenant_id', $tenantId)->count(),
-                'notifications_count' => (int) DB::table('notification_logs')->where('tenant_id', $tenantId)->count(),
-                'candidates_count' => (int) DB::table('candidates')->where('tenant_id', $tenantId)->count(),
+                'documents_count' => (int) DB::table('document_metadata')->whereIn('tenant_id', $targetTenantIds)->count(),
+                'workflows_count' => (int) DB::table('workflow_instances')->whereIn('tenant_id', $targetTenantIds)->count(),
+                'notifications_count' => (int) DB::table('notification_logs')->whereIn('tenant_id', $targetTenantIds)->count(),
+                'candidates_count' => (int) DB::table('candidates')->whereIn('tenant_id', $targetTenantIds)->count(),
             ],
             'documents' => DB::table('document_metadata')
-                ->where('tenant_id', $tenantId)
+                ->whereIn('tenant_id', $targetTenantIds)
                 ->orderByDesc('uploaded_date')
                 ->limit(40)
                 ->get(),
             'workflows' => DB::table('workflow_instances')
-                ->where('tenant_id', $tenantId)
+                ->whereIn('tenant_id', $targetTenantIds)
                 ->orderByDesc('created_date')
                 ->limit(40)
                 ->get(),
@@ -591,10 +598,8 @@ class IntelligenceController extends Controller
 
     public function integrations()
     {
-        $tenantId = $this->tenantContext->id();
-
         return ApiResponse::success(
-            IntegrationConnection::where('tenant_id', $tenantId)->orderBy('id')->get()
+            $this->scope->applyTenantOrAllFilter(IntegrationConnection::query(), $this->tenantContext)->orderBy('id')->get()
         );
     }
 
@@ -615,10 +620,8 @@ class IntelligenceController extends Controller
 
     public function importBatches()
     {
-        $tenantId = $this->tenantContext->id();
-
         return ApiResponse::success(
-            ImportBatch::where('tenant_id', $tenantId)->orderByDesc('id')->get()
+            $this->scope->applyTenantOrAllFilter(ImportBatch::query(), $this->tenantContext)->orderByDesc('id')->get()
         );
     }
 

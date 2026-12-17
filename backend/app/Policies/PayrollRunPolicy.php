@@ -23,6 +23,11 @@ class PayrollRunPolicy
             return false;
         }
 
+        if ($this->tenantContext->isAllTenantsScope()) {
+            return $this->rbac->hasPermission($user, $tenantId, 'finance.payroll.view')
+                && in_array($run->tenant_id, $this->scope->activeTenantIds(), true);
+        }
+
         return $this->rbac->hasPermission($user, $tenantId, 'finance.payroll.view')
             && $this->scope->canAccessRecord($user, $tenantId, $run->tenant_id, $run->branch_id);
     }

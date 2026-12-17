@@ -111,14 +111,16 @@ class MasterDataController extends Controller
     {
         $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
         $this->bootstrap->ensureDefaultsForTenant($tenantId);
 
-        $branchIds = $this->scopedBranchIds($user, $tenantId);
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $branchIds = $allTenants ? null : $this->scopedBranchIds($user, $tenantId);
 
-        $branchesQ = Branch::where('tenant_id', $tenantId)->withCount('employees');
-        $deptsQ = Department::where('tenant_id', $tenantId)->with('branch:id,name');
+        $branchesQ = Branch::whereIn('tenant_id', $targetTenantIds)->withCount('employees');
+        $deptsQ = Department::whereIn('tenant_id', $targetTenantIds)->with('branch:id,name');
         $empQ = Employee::query();
-        $this->scope->applyScope($empQ, $user, $tenantId);
+        $this->scope->applyReadContextScope($empQ, $user, $this->tenantContext);
         if ($branchIds !== null) {
             $ids = $branchIds ?: [-1];
             $branchesQ->whereIn('id', $ids);
@@ -135,13 +137,13 @@ class MasterDataController extends Controller
             'menus' => $canViewMenus ? MasterMenu::where('tenant_id', $tenantId)->orderBy('sort_order')->orderBy('id')->get() : [],
             'employees_count' => $empQ->count(),
             'active_employees_count' => (clone $empQ)->where('status', 'active')->count(),
-            'branches' => $branchesQ->orderBy('id')->get(),
-            'departments' => $deptsQ->orderBy('id')->get(),
-            'positions' => Position::where('tenant_id', $tenantId)->with('department:id,name')->orderBy('id')->get(),
-            'shifts' => $canViewShifts ? ShiftDefinition::where('tenant_id', $tenantId)->orderBy('id')->get() : [],
-            'leave_types' => $canViewLeaveTypes ? LeaveType::where('tenant_id', $tenantId)->orderBy('id')->get() : [],
-            'products' => $canViewRetail ? DB::table('products')->where('tenant_id', $tenantId)->orderBy('id')->get() : [],
-            'suppliers' => $canViewRetail ? DB::table('suppliers')->where('tenant_id', $tenantId)->orderBy('id')->get() : [],
+            'branches' => $branchesQ->orderBy('tenant_id')->orderBy('id')->get(),
+            'departments' => $deptsQ->orderBy('tenant_id')->orderBy('id')->get(),
+            'positions' => Position::whereIn('tenant_id', $targetTenantIds)->with('department:id,name')->orderBy('tenant_id')->orderBy('id')->get(),
+            'shifts' => $canViewShifts ? ShiftDefinition::whereIn('tenant_id', $targetTenantIds)->orderBy('tenant_id')->orderBy('id')->get() : [],
+            'leave_types' => $canViewLeaveTypes ? LeaveType::whereIn('tenant_id', $targetTenantIds)->orderBy('tenant_id')->orderBy('id')->get() : [],
+            'products' => $canViewRetail ? DB::table('products')->whereIn('tenant_id', $targetTenantIds)->orderBy('tenant_id')->orderBy('id')->get() : [],
+            'suppliers' => $canViewRetail ? DB::table('suppliers')->whereIn('tenant_id', $targetTenantIds)->orderBy('tenant_id')->orderBy('id')->get() : [],
         ]);
     }
 

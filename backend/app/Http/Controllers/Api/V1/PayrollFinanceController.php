@@ -32,18 +32,16 @@ class PayrollFinanceController extends Controller
     public function periods()
     {
         return ApiResponse::success(
-            PayrollPeriod::where('tenant_id', $this->tenantContext->id())->orderByDesc('start_date')->get()
+            $this->scope->applyTenantOrAllFilter(PayrollPeriod::query(), $this->tenantContext)->orderByDesc('start_date')->get()
         );
     }
 
     public function runs(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
-
-        $runs = PayrollRun::query()
-            ->where('tenant_id', $tenantId)
+        $runs = $this->scope->applyTenantOrAllFilter(PayrollRun::query(), $this->tenantContext)
             ->with('period:id,code,name,pay_date')
             ->orderByDesc('id')
+            ->limit(60)
             ->get()
             ->filter(fn (PayrollRun $r) => Gate::allows('view', $r))
             ->values();
@@ -273,10 +271,10 @@ class PayrollFinanceController extends Controller
 
     public function payslips(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
-        $slips = Payslip::where('tenant_id', $tenantId)
+        $slips = $this->scope->applyTenantOrAllFilter(Payslip::query(), $this->tenantContext)
             ->with(['employee:id,employee_number,full_name,branch_id,department_id,user_id', 'item'])
             ->orderByDesc('id')
+            ->limit(150)
             ->get()
             ->filter(fn (Payslip $slip) => Gate::allows('view', $slip))
             ->values();
@@ -298,11 +296,9 @@ class PayrollFinanceController extends Controller
 
     public function budgets()
     {
-        $tenantId = $this->tenantContext->id();
-
         return ApiResponse::success([
-            'budgets' => Budget::where('tenant_id', $tenantId)->get(),
-            'expenses' => Expense::where('tenant_id', $tenantId)->orderByDesc('id')->get(),
+            'budgets' => $this->scope->applyTenantOrAllFilter(Budget::query(), $this->tenantContext)->get(),
+            'expenses' => $this->scope->applyTenantOrAllFilter(Expense::query(), $this->tenantContext)->orderByDesc('id')->get(),
         ]);
     }
 
@@ -385,23 +381,23 @@ class PayrollFinanceController extends Controller
 
     public function reimbursements(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
-        $query = Reimbursement::where('tenant_id', $tenantId)->with('employee:id,employee_number,full_name');
-        $this->scope->applyScope($query, $request->user(), $tenantId, '', 'branch_id', null, null);
+        $query = Reimbursement::query()->with('employee:id,employee_number,full_name');
+        $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', null, null);
 
         return ApiResponse::success($query->orderByDesc('id')->get());
     }
 
     public function financialReports()
     {
+        $allTenants = $this->tenantContext->isAllTenantsScope();
         $tenantId = $this->tenantContext->id();
-        $totalPayrollPaid = (float) PayrollRun::where('tenant_id', $tenantId)->where('status', 'paid')->sum('total_gross');
-        $totalBudgetAllocated = (float) Budget::where('tenant_id', $tenantId)->sum('allocated_amount');
-        $totalBudgetSpent = (float) Budget::where('tenant_id', $tenantId)->sum('actual_spent');
-        $totalExpenses = (float) Expense::where('tenant_id', $tenantId)->sum('amount');
+        $totalPayrollPaid = (float) $this->scope->applyTenantOrAllFilter(PayrollRun::query(), $this->tenantContext)->where('status', 'paid')->sum('total_gross');
+        $totalBudgetAllocated = (float) $this->scope->applyTenantOrAllFilter(Budget::query(), $this->tenantContext)->sum('allocated_amount');
+        $totalBudgetSpent = (float) $this->scope->applyTenantOrAllFilter(Budget::query(), $this->tenantContext)->sum('actual_spent');
+        $totalExpenses = (float) $this->scope->applyTenantOrAllFilter(Expense::query(), $this->tenantContext)->sum('amount');
 
         return ApiResponse::success([
-            'tenant_id' => $tenantId,
+            'tenant_id' => $allTenants ? null : $tenantId,
             'labor_cost_paid_idr' => $totalPayrollPaid,
             'budget_allocated_idr' => $totalBudgetAllocated,
             'budget_actual_spent_idr' => $totalBudgetSpent,

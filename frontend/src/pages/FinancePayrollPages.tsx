@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
 export function PayrollValidationPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [runs, setRuns] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
@@ -20,7 +20,7 @@ export function PayrollValidationPage() {
     setPeriods(pRes.data);
     const openPeriod = pRes.data.find((p) => p.status === 'open') || pRes.data[0];
     if (openPeriod) setSelectedPeriodId(String(openPeriod.id));
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
@@ -149,7 +149,7 @@ export function PayrollValidationPage() {
 }
 
 export function SalaryStructurePage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [tab, setTab] = useState<'grade' | 'allowance' | 'tax'>('grade');
   const [budgets, setBudgets] = useState<any[]>([]);
   const [expenses, setExpenses] = useState<any[]>([]);
@@ -159,7 +159,7 @@ export function SalaryStructurePage() {
       setBudgets(r.data.budgets);
       setExpenses(r.data.expenses);
     }).catch(() => {});
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   return (
     <div>
@@ -224,13 +224,13 @@ export function SalaryStructurePage() {
 }
 
 export function PayslipsPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [slips, setSlips] = useState<any[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/payslips').then((r) => setSlips(r.data));
-  useEffect(() => { load(); }, [activeTenant?.id]);
+  useEffect(() => { load(); }, [scopeKey]);
 
   const distribute = async () => {
     const res = await apiRequest<{ released_count: number }>('/payslips/distribute', { method: 'POST' });

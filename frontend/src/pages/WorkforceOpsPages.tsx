@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../lib/api';
 
 export function AttendancePage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [events, setEvents] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [showCorrect, setShowCorrect] = useState(false);
@@ -23,7 +23,7 @@ export function AttendancePage() {
     if (!form.employee_id && empRes.data[0]) {
       setForm((f) => ({ ...f, employee_id: String(empRes.data[0].id) }));
     }
-  }, [statusFilter, activeTenant?.id]);
+  }, [statusFilter, scopeKey]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
@@ -129,7 +129,7 @@ export function AttendancePage() {
 }
 
 export function LeaveManagementPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [requests, setRequests] = useState<any[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -154,7 +154,7 @@ export function LeaveManagementPage() {
       employee_id: f.employee_id || String(empRes.data[0]?.id || ''),
       leave_type_id: f.leave_type_id || String(leaveRes.data.leave_types[0]?.id || ''),
     }));
-  }, [statusFilter, activeTenant?.id]);
+  }, [statusFilter, scopeKey]);
 
   useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
 
@@ -440,7 +440,7 @@ function analyzeRangeWeekends(startIso: string, endIso: string): WeekendAnalysis
 }
 
 export function ShiftCalendarPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const canManage = hasPermission('hr.schedule.manage');
   const [scheduleData, setScheduleData] = useState<ScheduleResponse>({ employees: [], shifts: [], approved_leaves: [] });
   const [branches, setBranches] = useState<any[]>([]);
@@ -548,7 +548,7 @@ export function ShiftCalendarPage() {
     } finally {
       setLoading(false);
     }
-  }, [range.start, range.end, page, branchId, workPattern, search, activeTenant?.id]);
+  }, [range.start, range.end, page, branchId, workPattern, search, scopeKey]);
 
   useEffect(() => { load(); }, [load]);
 

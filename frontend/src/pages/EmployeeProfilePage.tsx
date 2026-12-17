@@ -11,7 +11,7 @@ interface EmployeeDetail extends EmployeeItem {
 
 export function EmployeeProfilePage() {
   const [params] = useSearchParams();
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [employee, setEmployee] = useState<EmployeeDetail | null>(null);
   const [tab, setTab] = useState<'career' | 'attendance' | 'skills'>('career');
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -41,7 +41,7 @@ export function EmployeeProfilePage() {
     };
     load();
     return () => { cancelled = true; };
-  }, [params, activeTenant?.id]);
+  }, [params, scopeKey]);
 
   const handleStatusToggle = async () => {
     if (!employee) return;

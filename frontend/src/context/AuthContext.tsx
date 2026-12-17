@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { NAV_ITEMS, type NavRouteItem } from '../config/navigation';
-import { apiRequest } from '../lib/api';
+import { apiRequest, clearApiCache } from '../lib/api';
 
 export interface TenantItem {
   id: number;
@@ -81,6 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const clearSession = useCallback(() => {
+    clearApiCache();
     localStorage.removeItem('wf360_token');
     localStorage.removeItem('wf360_tenant_id');
     localStorage.removeItem('wf360_all_tenants');
@@ -167,6 +168,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const switchTenant = async (tenantId: number) => {
+    clearApiCache();
     localStorage.removeItem('wf360_all_tenants');
     setAllTenantsMode(false);
     const res = await apiRequest<{
@@ -184,6 +186,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const switchToAllTenants = async () => {
     if (!isPlatformSuperadmin) return;
+    clearApiCache();
     localStorage.setItem('wf360_all_tenants', '1');
     setAllTenantsMode(true);
     await refreshMenus();

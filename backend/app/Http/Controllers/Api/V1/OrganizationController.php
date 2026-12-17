@@ -80,8 +80,10 @@ class OrganizationController extends Controller
 
     public function positions(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
-        $positions = Position::where('tenant_id', $tenantId)->with('department:id,name,branch_id')->orderBy('id')->get();
+        $positions = $this->scope->applyTenantOrAllFilter(Position::query(), $this->tenantContext)
+            ->with('department:id,name,branch_id')
+            ->orderBy('id')
+            ->get();
 
         return ApiResponse::success($positions);
     }
@@ -108,17 +110,16 @@ class OrganizationController extends Controller
 
     public function requisitions(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
-        $query = Requisition::where('tenant_id', $tenantId)->with(['branch:id,name', 'department:id,name']);
-        $this->scope->applyScope($query, $request->user(), $tenantId, '', 'branch_id', 'department_id', null);
+        $query = Requisition::query()->with(['branch:id,name', 'department:id,name']);
+        $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', 'department_id', null);
 
         return ApiResponse::success($query->orderBy('id')->get());
     }
 
     public function trainings()
     {
-        $tenantId = $this->tenantContext->id();
-
-        return ApiResponse::success(TrainingCourse::where('tenant_id', $tenantId)->orderBy('id')->get());
+        return ApiResponse::success(
+            $this->scope->applyTenantOrAllFilter(TrainingCourse::query(), $this->tenantContext)->orderBy('id')->get()
+        );
     }
 }

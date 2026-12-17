@@ -96,14 +96,14 @@ export function OrganizationStructurePage() {
 }
 
 export function PositionsPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [positions, setPositions] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ code: '', title: '', job_family: 'Operasional', job_level: 'L4', headcount_target: '2', base_salary_min: '8000000', base_salary_max: '12000000' });
   const [error, setError] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/positions').then((r) => setPositions(r.data)).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, [activeTenant?.id]);
+  useEffect(() => { load(); }, [scopeKey]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -182,11 +182,11 @@ export function PositionsPage() {
 }
 
 export function RecruitmentPage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   useEffect(() => {
     apiRequest<any[]>('/requisitions').then((r) => setItems(r.data));
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   return (
     <div>
@@ -219,11 +219,11 @@ export function RecruitmentPage() {
 }
 
 export function TrainingPage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [courses, setCourses] = useState<any[]>([]);
   useEffect(() => {
     apiRequest<any[]>('/trainings').then((r) => setCourses(r.data));
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   return (
     <div>

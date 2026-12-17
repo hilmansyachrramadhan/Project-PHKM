@@ -29,9 +29,8 @@ class AttendanceLeaveController extends Controller
 
     public function attendanceIndex(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
         $query = AttendanceEvent::query()->with(['employee:id,employee_number,full_name,department_id', 'branch:id,name']);
-        $this->scope->applyScope($query, $request->user(), $tenantId, '', 'branch_id', null, null);
+        $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', null, null);
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
@@ -99,15 +98,14 @@ class AttendanceLeaveController extends Controller
 
     public function leaveIndex(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
         $query = LeaveRequest::query()->with(['employee:id,employee_number,full_name', 'leaveType:id,code,name', 'branch:id,name']);
-        $this->scope->applyScope($query, $request->user(), $tenantId, '', 'branch_id', 'department_id', null);
+        $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', 'department_id', null);
 
         if ($request->filled('status')) {
             $query->where('status', $request->input('status'));
         }
 
-        $leaveTypes = LeaveType::where('tenant_id', $tenantId)->get();
+        $leaveTypes = $this->scope->applyTenantOrAllFilter(LeaveType::query(), $this->tenantContext)->get();
 
         return ApiResponse::success([
             'requests' => $query->orderByDesc('id')->limit(100)->get(),
@@ -222,13 +220,13 @@ class AttendanceLeaveController extends Controller
 
     public function shiftsIndex(Request $request)
     {
-        $tenantId = $this->tenantContext->id();
         $user = $request->user();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
         $startDate = $request->input('start_date', '2026-12-14');
         $endDate = $request->input('end_date', '2026-12-20');
 
         $empQuery = Employee::query()->with('branch:id,name');
-        $this->scope->applyScope($empQuery, $user, $tenantId);
+        $this->scope->applyReadContextScope($empQuery, $user, $this->tenantContext);
 
         if ($request->filled('branch_id')) {
             $empQuery->where('branch_id', (int) $request->input('branch_id'));
@@ -250,9 +248,10 @@ class AttendanceLeaveController extends Controller
 
         $shifts = empty($empIds)
             ? collect()
-            : ShiftAssignment::query()
-                ->with(['employee:id,employee_number,full_name,work_pattern'])
-                ->where('tenant_id', $tenantId)
+            : $this->scope->applyTenantOrAllFilter(
+                ShiftAssignment::query()->with(['employee:id,employee_number,full_name,work_pattern']),
+                $this->tenantContext
+            )
                 ->whereIn('employee_id', $empIds)
                 ->whereDate('shift_date', '>=', $startDate)
                 ->whereDate('shift_date', '<=', $endDate)
@@ -262,26 +261,34 @@ class AttendanceLeaveController extends Controller
 
         $approvedLeaves = empty($empIds)
             ? collect()
-            : LeaveRequest::query()
-                ->where('tenant_id', $tenantId)
+            : $this->scope->applyTenantOrAllFilter(LeaveRequest::query(), $this->tenantContext)
                 ->whereIn('employee_id', $empIds)
                 ->where('status', 'approved')
                 ->whereDate('start_date', '<=', $endDate)
                 ->whereDate('end_date', '>=', $startDate)
                 ->get(['id', 'employee_id', 'start_date', 'end_date', 'leave_type_id', 'reason']);
 
-        $leaveTypes = LeaveType::where('tenant_id', $tenantId)
+        $leaveTypes = $this->scope->applyTenantOrAllFilter(LeaveType::query(), $this->tenantContext)
             ->orderBy('id')
             ->get(['id', 'code', 'name', 'annual_quota', 'allow_negative']);
 
+        $tenantCodes = $allTenants ? \App\Models\Tenant::where('status', 'active')->pluck('code', 'id') : collect();
+
         return ApiResponse::success([
-            'employees' => $employees->map(fn (Employee $e) => [
-                'id' => $e->id,
-                'employee_number' => $e->employee_number,
-                'full_name' => $e->full_name,
-                'work_pattern' => $e->work_pattern,
-                'branch_name' => $e->branch?->name,
-            ])->values(),
+            'employees' => $employees->map(function (Employee $e) use ($allTenants, $tenantCodes) {
+                $branchName = $e->branch?->name;
+                if ($allTenants && $branchName) {
+                    $branchName = '['.($tenantCodes[$e->tenant_id] ?? "PT{$e->tenant_id}").'] '.$branchName;
+                }
+
+                return [
+                    'id' => $e->id,
+                    'employee_number' => $e->employee_number,
+                    'full_name' => $e->full_name,
+                    'work_pattern' => $e->work_pattern,
+                    'branch_name' => $branchName,
+                ];
+            })->values(),
             'shifts' => $shifts,
             'approved_leaves' => $approvedLeaves,
             'leave_types' => $leaveTypes,

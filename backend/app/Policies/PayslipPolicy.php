@@ -19,7 +19,16 @@ class PayslipPolicy
     public function view(User $user, Payslip $payslip): bool
     {
         $tenantId = $this->tenantContext->id();
-        if (!$tenantId || $payslip->tenant_id !== $tenantId) {
+        if (!$tenantId) {
+            return false;
+        }
+
+        if ($this->tenantContext->isAllTenantsScope()) {
+            return $this->rbac->hasPermission($user, $tenantId, 'finance.payroll.view')
+                && in_array($payslip->tenant_id, $this->scope->activeTenantIds(), true);
+        }
+
+        if ($payslip->tenant_id !== $tenantId) {
             return false;
         }
 

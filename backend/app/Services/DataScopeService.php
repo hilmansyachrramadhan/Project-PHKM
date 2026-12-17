@@ -2,12 +2,46 @@
 
 namespace App\Services;
 
+use App\Models\Tenant;
 use App\Models\User;
 use App\Models\UserDataScope;
 use Illuminate\Database\Eloquent\Builder;
 
 class DataScopeService
 {
+    /** Returns active tenant IDs for consolidated cross-tenant platform views. */
+    public function activeTenantIds(): array
+    {
+        return Tenant::where('status', 'active')->pluck('id')->all();
+    }
+
+    /** Applies single-tenant RBAC data scope, or active-tenant filter when platform all-tenants mode is enabled. */
+    public function applyReadContextScope(
+        Builder $query,
+        User $user,
+        TenantContext $ctx,
+        string $tablePrefix = '',
+        string $branchColumn = 'branch_id',
+        ?string $departmentColumn = 'department_id',
+        ?string $assignedUserColumn = 'user_id',
+    ): Builder {
+        if ($ctx->isAllTenantsScope()) {
+            $prefix = $tablePrefix !== '' ? $tablePrefix.'.' : '';
+            return $query->whereIn($prefix.'tenant_id', $this->activeTenantIds());
+        }
+
+        return $this->applyScope($query, $user, (int) $ctx->id(), $tablePrefix, $branchColumn, $departmentColumn, $assignedUserColumn);
+    }
+
+    /** Filters an Eloquent query by active tenant ID or all active tenants in cross-tenant mode. */
+    public function applyTenantOrAllFilter(Builder $query, TenantContext $ctx, string $column = 'tenant_id'): Builder
+    {
+        if ($ctx->isAllTenantsScope()) {
+            return $query->whereIn($column, $this->activeTenantIds());
+        }
+
+        return $query->where($column, (int) $ctx->id());
+    }
     public function applyScope(
         Builder $query,
         User $user,
