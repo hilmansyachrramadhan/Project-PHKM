@@ -22,6 +22,9 @@ foreach ([
 
 require __DIR__.'/../vendor/autoload.php';
 
+$_SERVER['SCRIPT_NAME'] = '/index.php';
+$_SERVER['PHP_SELF'] = '/index.php';
+
 /** @var Application $app */
 $app = require_once __DIR__.'/../bootstrap/app.php';
 $app->useStoragePath($tmpStorage);

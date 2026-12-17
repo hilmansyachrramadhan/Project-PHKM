@@ -2,7 +2,7 @@
   "rewrites": [
     {
       "source": "/api/(.*)",
-      "destination": "https://api-reveal-college-est.trycloudflare.com/api/$1"
+      "destination": "https://projectphkm-e42b.vercel.app/api/$1"
     },
     {
       "source": "/((?!api/).*)",
