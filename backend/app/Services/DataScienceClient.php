@@ -15,7 +15,9 @@ class DataScienceClient
         if (str_starts_with($rawUrl, 'http://') || str_starts_with($rawUrl, 'https://')) {
             $this->baseUrl = $rawUrl;
         } else {
-            $scheme = str_contains($rawUrl, '.onrender.com') ? 'https://' : 'http://';
+            $scheme = (str_contains($rawUrl, '.onrender.com') || str_contains($rawUrl, '.vercel.app'))
+                ? 'https://'
+                : 'http://';
             $this->baseUrl = $scheme.$rawUrl;
         }
         $this->serviceToken = (string) config('services.wf360_ds.token', 'wf360-internal-ds-token-dev');

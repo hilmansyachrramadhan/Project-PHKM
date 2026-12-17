@@ -20,6 +20,7 @@ from app.services.analytics_engine import (
 app = FastAPI(title="Workforce 360 Data Science Engine", version="1.0.0")
 
 
+@app.get("/")
 @app.get("/health")
 def health():
     return {"status": "ok", "service": "workforce360-data-science-engine"}
