@@ -1,4 +1,4 @@
-FROM php:8.3-cli-bookworm
+FROM php:8.5-cli-bookworm
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
@@ -37,5 +37,5 @@ RUN composer dump-autoload --working-dir=/app/backend --optimize --no-dev \
 
 USER user
 
-EXPOSE 7860
+EXPOSE 80
 CMD ["/app/hf-start.sh"]

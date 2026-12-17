@@ -53,4 +53,4 @@ fi
 php artisan config:cache
 php artisan route:cache
 
-exec php artisan serve --host=0.0.0.0 --port="${PORT:-7860}"
+exec php artisan serve --host=0.0.0.0 --port="${PORT:-80}"
