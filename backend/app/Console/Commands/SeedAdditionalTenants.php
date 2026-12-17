@@ -595,7 +595,7 @@ class SeedAdditionalTenants extends Command
                     'tenant_id' => $tid,
                     'branch_id' => $br->id,
                     'record_date' => "{$mm[0]}-15",
-                    'month' => $mm[0],
+                    'month' => (int) substr($mm[0], 5, 2),
                     'daily_sales' => round($mSales / 26, 2),
                     'transaction_count' => (int) ($mTx / 26),
                     'customer_volume' => (int) ($mTx / 20),
@@ -758,7 +758,7 @@ class SeedAdditionalTenants extends Command
         ]);
     }
 
-    private function insertChunked(string $table, array $rows, int $chunkSize = 50): void
+    private function insertChunked(string $table, array $rows, int $chunkSize = 200): void
     {
         foreach (array_chunk($rows, $chunkSize) as $chunk) {
             DB::table($table)->insert($chunk);
