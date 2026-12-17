@@ -24,4 +24,5 @@ frontend/dist-ssr/
 
 # Root Markdown specs & Stitch design archive
 /*.md
+!README.md
 stitch_workforce_360_enterprise_platform/
