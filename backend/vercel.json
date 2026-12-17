@@ -1,6 +1,7 @@
 {
   "version": 2,
   "framework": null,
+  "outputDirectory": "public",
   "installCommand": "true",
   "buildCommand": "true",
   "functions": {
@@ -9,6 +10,14 @@
     }
   },
   "routes": [
+    {
+      "src": "/favicon.ico",
+      "dest": "/public/favicon.ico"
+    },
+    {
+      "src": "/robots.txt",
+      "dest": "/public/robots.txt"
+    },
     {
       "src": "/(.*)",
       "dest": "/api/index.php"
