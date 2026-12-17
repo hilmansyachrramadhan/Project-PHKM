@@ -1,8 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useAuth } from '../context/AuthContext';
 
-const SHOW_DEMO_ACCOUNTS = false;
-
 const DEMO_ACCOUNTS = [
   { label: 'Tenant Superadmin', email: 'superadmin@nusantara.co.id', desc: 'Akses penuh PT Nusantara + menu Pengaturan Akses RBAC' },
   { label: 'HR Jakarta & Cikarang', email: 'hr.jakarta@nusantara.co.id', desc: 'Hanya lihat & kelola karyawan Jakarta/Cikarang (terblokir Bandung & pay)' },
@@ -14,8 +12,8 @@ const DEMO_ACCOUNTS = [
 
 export function LoginPage() {
   const { login } = useAuth();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('superadmin@nusantara.co.id');
+  const [password, setPassword] = useState('password123');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -35,7 +33,7 @@ export function LoginPage() {
   return (
     <div className="min-h-screen bg-light-background flex items-center justify-center p-4">
       <div className="w-full max-w-4xl grid md:grid-cols-2 bg-light-surface-container-lowest border border-light-outline-variant rounded-xl overflow-hidden shadow-sm">
-        <div className={`p-8 bg-light-primary-container text-white flex flex-col ${SHOW_DEMO_ACCOUNTS ? 'justify-between' : 'justify-center'} gap-6`}>
+        <div className="p-8 bg-light-primary-container text-white flex flex-col justify-between gap-6">
           <div>
             <div className="inline-flex items-center gap-2.5">
               <div className="w-9 h-9 rounded bg-light-secondary flex items-center justify-center">
@@ -49,29 +47,27 @@ export function LoginPage() {
             </p>
           </div>
 
-          {SHOW_DEMO_ACCOUNTS && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-wider text-light-inverse-primary">
-                Pilih Akun Demo (password: password123)
-              </div>
-              <div className="space-y-1.5">
-                {DEMO_ACCOUNTS.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => {
-                      setEmail(acc.email);
-                      setPassword('password123');
-                    }}
-                    className="w-full text-left p-2.5 rounded border border-white/15 hover:bg-white/10 transition-colors"
-                  >
-                    <div className="text-xs font-semibold">{acc.label}</div>
-                    <div className="text-[11px] text-light-inverse-primary">{acc.desc}</div>
-                  </button>
-                ))}
-              </div>
+          <div className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-light-inverse-primary">
+              Pilih Akun Demo (password: password123)
             </div>
-          )}
+            <div className="space-y-1.5">
+              {DEMO_ACCOUNTS.map((acc) => (
+                <button
+                  key={acc.email}
+                  type="button"
+                  onClick={() => {
+                    setEmail(acc.email);
+                    setPassword('password123');
+                  }}
+                  className="w-full text-left p-2.5 rounded border border-white/15 hover:bg-white/10 transition-colors"
+                >
+                  <div className="text-xs font-semibold">{acc.label}</div>
+                  <div className="text-[11px] text-light-inverse-primary">{acc.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="p-8 flex flex-col justify-center gap-5">
@@ -93,7 +89,6 @@ export function LoginPage() {
               name="email"
               type="email"
               required
-              placeholder="nama@perusahaan.co.id"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
@@ -109,7 +104,6 @@ export function LoginPage() {
               name="password"
               type="password"
               required
-              placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
