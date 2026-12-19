@@ -84,9 +84,9 @@ export function SlideDrawer({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/40 flex justify-end" onClick={onClose}>
+    <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <aside
-        className="w-full max-w-md h-screen max-h-screen bg-light-surface-container-lowest border-l border-light-outline-variant shadow-xl flex flex-col overflow-hidden"
+        className="w-full max-w-lg max-h-[90vh] bg-light-surface-container-lowest border border-light-outline-variant rounded-xl shadow-2xl flex flex-col overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="px-6 py-4 border-b border-light-outline-variant flex items-start justify-between gap-3 shrink-0">

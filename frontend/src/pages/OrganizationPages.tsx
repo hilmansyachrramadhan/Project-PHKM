@@ -884,50 +884,24 @@ export function RecruitmentPage() {
                     <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
                     {canManage && (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
-                          {normalizeStage(c.status) === 'Approval' ? (
-                            <>
-                              <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={() => handleAdvanceStage(c, 'Hired')}
-                                className="px-2.5 py-1 rounded bg-light-success text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-                              >
-                                Hired
-                              </button>
-                              <button
-                                type="button"
-                                disabled={submitting}
-                                onClick={() => handleAdvanceStage(c, 'Rejected')}
-                                className="px-2.5 py-1 rounded bg-light-error text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
-                              >
-                                Rejected
-                              </button>
-                            </>
-                          ) : getNextStage(c.status) ? (
-                            <button
-                              type="button"
-                              disabled={submitting}
-                              onClick={() => handleAdvanceStage(c, getNextStage(c.status)!)}
-                              className="px-2.5 py-1 rounded bg-light-primary text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1"
-                            >
-                              Lanjut: {getNextStage(c.status)}
-                            </button>
-                          ) : null}
+                        <div className="inline-flex items-center justify-end gap-1.5">
                           <button
                             type="button"
                             onClick={() => openProcessDrawer(c)}
-                            className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+                            title="Alur Proses Rekrutmen"
+                            aria-label="Alur Proses Rekrutmen"
+                            className="w-8 h-8 rounded border border-light-secondary text-light-secondary bg-white inline-flex items-center justify-center hover:bg-light-surface-container-low"
                           >
-                            Alur
+                            <span className="material-symbols-outlined text-[17px]">account_tree</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => openEditDrawer(c)}
-                            className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1"
+                            title="Edit Kandidat"
+                            aria-label="Edit Kandidat"
+                            className="w-8 h-8 rounded border border-light-outline-variant text-light-on-surface bg-white inline-flex items-center justify-center hover:bg-light-surface-container-low"
                           >
-                            <span className="material-symbols-outlined text-[14px]">edit</span>
-                            Edit
+                            <span className="material-symbols-outlined text-[17px]">edit</span>
                           </button>
                         </div>
                       </td>
@@ -1272,7 +1246,7 @@ export function RecruitmentPage() {
       </SlideDrawer>
 
       {previewState.open && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={closePreview}>
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div
             className="w-full max-w-3xl bg-light-surface-container-lowest border border-light-outline-variant rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}

@@ -1522,7 +1522,6 @@ export function ShiftCalendarPage() {
             className="fixed inset-0 z-[60] bg-black/50 flex items-center justify-center p-4"
             role="dialog"
             aria-modal="true"
-            onClick={() => !saving && setWeekendConfirm(null)}
           >
             <div
               className="bg-white border border-light-outline-variant rounded-xl shadow-2xl max-w-md w-full p-5 space-y-4"

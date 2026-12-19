@@ -778,7 +778,7 @@ export function ExecutiveSummaryPage() {
 
       {/* Export Report Modal */}
       {exportOpen && (
-        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" onClick={() => setExportOpen(false)}>
+        <div className="fixed inset-0 bg-black/40 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
           <div className="w-full max-w-md bg-white border border-light-outline-variant rounded-lg p-6 shadow-xl space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex justify-between items-start">
               <div>
