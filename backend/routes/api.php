@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\AdminRbacController;
 use App\Http\Controllers\Api\V1\AttendanceLeaveController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\CandidateController;
 use App\Http\Controllers\Api\V1\DataScienceController;
 use App\Http\Controllers\Api\V1\EmployeeController;
 use App\Http\Controllers\Api\V1\IntelligenceController;
@@ -30,6 +31,12 @@ Route::prefix('v1')->group(function () {
         Route::get('/positions', [OrganizationController::class, 'positions'])->middleware('permission:hr.organization.view');
         Route::post('/positions', [OrganizationController::class, 'storePosition'])->middleware('permission:hr.organization.manage');
         Route::get('/requisitions', [OrganizationController::class, 'requisitions'])->middleware('permission:hr.recruitment.view');
+        Route::get('/candidates', [CandidateController::class, 'index'])->middleware('permission:hr.recruitment.view');
+        Route::post('/candidates', [CandidateController::class, 'store'])->middleware('permission:hr.recruitment.manage');
+        Route::get('/candidates/template', [CandidateController::class, 'template'])->middleware('permission:hr.recruitment.view');
+        Route::post('/candidates/import', [CandidateController::class, 'import'])->middleware('permission:hr.recruitment.manage');
+        Route::get('/candidates/export', [CandidateController::class, 'export'])->middleware('permission:hr.recruitment.view');
+        Route::get('/candidates/{id}/cv', [CandidateController::class, 'downloadCv'])->whereNumber('id')->middleware('permission:hr.recruitment.view');
         Route::get('/trainings', [OrganizationController::class, 'trainings'])->middleware('permission:hr.training.view');
 
         // Master Data: Dynamic Menus, Patients, Branches, Departments, Positions, Shifts, Leave Types, Products, Suppliers

@@ -3,14 +3,17 @@
 namespace Tests\Feature;
 
 use App\Models\AuditLog;
+use App\Models\Candidate;
 use App\Models\Employee;
 use App\Models\PayrollRun;
 use App\Models\Permission;
 use App\Models\Role;
 use App\Models\Tenant;
 use App\Models\User;
+use App\Support\SimpleSpreadsheet;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
@@ -759,5 +762,108 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/workforce-forecast')->assertStatus(200);
         $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(200);
         $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/branch-performance')->assertStatus(200);
+    }
+
+    public function test_recruitment_candidates_crud_pagination_excel_import_template_and_export(): void
+    {
+        $finance = User::where('email', 'finance@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($finance);
+        $this->getJson('/api/v1/candidates')->assertStatus(403);
+        $this->postJson('/api/v1/candidates', [
+            'full_name' => 'Test Deny',
+            'email' => 'deny@example.com',
+            'education' => 'S1',
+            'status' => 'Registered',
+        ])->assertStatus(403);
+
+        $hr = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($hr);
+
+        $cvUpload = UploadedFile::fake()->createWithContent('cv_budi_santoso.pdf', "%PDF-1.4\nSample CV Content\n%%EOF");
+        $created = $this->post('/api/v1/candidates', [
+            'full_name' => 'Budi Santoso',
+            'email' => 'budi.santoso@example.com',
+            'phone' => '081234567890',
+            'position_of_interest' => 'Store Supervisor',
+            'education' => 'S1 Manajemen',
+            'experience' => '4 tahun ritel',
+            'source' => 'LinkedIn',
+            'cv_file' => $cvUpload,
+            'hr_notes' => 'Siap interview teknis',
+            'registered_by' => $hr->name,
+            'registered_at' => '2026-12-19',
+            'status' => 'Registered',
+        ])->assertStatus(201);
+
+        $createdCode = $created->json('data.candidate_code');
+        $createdId = $created->json('data.id');
+        $this->assertStringStartsWith('CND-', $createdCode);
+        $this->assertTrue((bool) $created->json('data.has_cv_file'));
+
+        $this->get("/api/v1/candidates/{$createdId}/cv")
+            ->assertStatus(200)
+            ->assertHeader('Content-Disposition', 'attachment; filename="cv_budi_santoso.pdf"');
+
+        // Download template .xlsx and verify it builds rows matching the importer 1:1
+        $tplResponse = $this->get('/api/v1/candidates/template')->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $tplResponse->headers->get('Content-Type'));
+
+        $importRows = [];
+        for ($i = 1; $i <= 11; $i++) {
+            $importRows[] = [
+                '', // blank Candidate ID -> auto-generated
+                "Kandidat Impor {$i}",
+                "kandidat{$i}@example.com",
+                "081300000{$i}",
+                'Kasir Operasional',
+                'SMA/SMK',
+                '2 tahun kasir',
+                'JobStreet',
+                "cv_kandidat_{$i}.pdf",
+                'Lolos administrasi',
+                $hr->name,
+                '2026-12-19',
+                $i % 2 === 0 ? 'Active' : 'Registered',
+            ];
+        }
+        $xlsxBinary = SimpleSpreadsheet::buildXlsxBinary(SimpleSpreadsheet::CANDIDATE_HEADERS, $importRows);
+        $tmpXlsx = tempnam(sys_get_temp_dir(), 'test_cnd_').'.xlsx';
+        file_put_contents($tmpXlsx, $xlsxBinary);
+        $xlsxFile = new UploadedFile($tmpXlsx, 'kandidat.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $this->post('/api/v1/candidates/import', ['file' => $xlsxFile])
+            ->assertStatus(201)
+            ->assertJsonPath('data.imported_count', 11)
+            ->assertJsonPath('data.failed_count', 0);
+        @unlink($tmpXlsx);
+
+        // Also test semicolon-delimited CSV import (Indonesian Excel format)
+        $csvContent = implode(';', SimpleSpreadsheet::CANDIDATE_HEADERS)."\n"
+            .";Siti Aminah;siti.aminah@example.com;0815111222;Admin Gudang;D3;1 tahun logistik;Referral;cv_siti.pdf;Direkomendasikan;;2026-12-19;Active\n";
+        $csvFile = UploadedFile::fake()->createWithContent('kandidat.csv', $csvContent);
+        $this->post('/api/v1/candidates/import', ['file' => $csvFile])
+            ->assertStatus(201)
+            ->assertJsonPath('data.imported_count', 1);
+
+        // Pagination strictly max 10 rows per page
+        $p1 = $this->getJson('/api/v1/candidates?per_page=50&page=1')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.per_page', 10)
+            ->assertJsonPath('meta.page', 1);
+        $this->assertCount(10, $p1->json('data'));
+        $this->assertGreaterThanOrEqual(13, (int) $p1->json('meta.total'));
+
+        $p2 = $this->getJson('/api/v1/candidates?per_page=10&page=2')
+            ->assertStatus(200)
+            ->assertJsonPath('meta.page', 2);
+        $this->assertGreaterThanOrEqual(3, count($p2->json('data')));
+
+        // Plain text-only Excel CSV export
+        $expRes = $this->get('/api/v1/candidates/export')->assertStatus(200);
+        $csvBody = $expRes->streamedContent();
+        $this->assertStringStartsWith("\xEF\xBB\xBF", $csvBody);
+        $this->assertStringContainsString('Full Name', $csvBody);
+        $this->assertStringContainsString('Budi Santoso', $csvBody);
+        $this->assertStringContainsString('Siti Aminah', $csvBody);
     }
 }

@@ -91,7 +91,7 @@ export async function apiRequest<T>(
 
   const headers = new Headers(options.headers || {});
   headers.set('Accept', 'application/json');
-  if (options.body && !headers.has('Content-Type')) {
+  if (options.body && !(options.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
   if (token) {
@@ -148,6 +148,41 @@ export async function apiRequest<T>(
   }
 
   return execute;
+}
+
+export async function downloadAuthenticatedFile(path: string, fallbackFilename: string): Promise<void> {
+  const token = localStorage.getItem('wf360_token');
+  const tenantId = Number(localStorage.getItem('wf360_tenant_id') || 0) || null;
+  const useAllTenants = localStorage.getItem('wf360_all_tenants') === '1';
+
+  const headers = new Headers();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+  if (tenantId) headers.set('X-Tenant-ID', String(tenantId));
+  if (useAllTenants) headers.set('X-Tenant-Scope', 'all');
+
+  const res = await fetch(`${API_BASE}/api/v1${path}`, { method: 'GET', headers });
+  if (!res.ok) {
+    const contentType = res.headers.get('content-type') || '';
+    if (contentType.includes('application/json')) {
+      const json = await res.json().catch(() => ({}));
+      const err: ApiErrorShape = json.error || { code: 'DOWNLOAD_FAILED', message: json.message || `Unduh gagal (${res.status})` };
+      throw new ApiError(res.status, err);
+    }
+    throw new Error(`Unduh gagal (${res.status})`);
+  }
+
+  const disposition = res.headers.get('content-disposition') || '';
+  const match = /filename="?([^";]+)"?/i.exec(disposition);
+  const filename = match?.[1] || fallbackFilename;
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function formatIdr(value: string | number): string {
