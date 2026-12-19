@@ -150,7 +150,10 @@ export async function apiRequest<T>(
   return execute;
 }
 
-export async function downloadAuthenticatedFile(path: string, fallbackFilename: string): Promise<void> {
+export async function fetchAuthenticatedBlob(
+  path: string,
+  fallbackFilename: string,
+): Promise<{ blob: Blob; filename: string; mime: string }> {
   const token = localStorage.getItem('wf360_token');
   const tenantId = Number(localStorage.getItem('wf360_tenant_id') || 0) || null;
   const useAllTenants = localStorage.getItem('wf360_all_tenants') === '1';
@@ -175,6 +178,12 @@ export async function downloadAuthenticatedFile(path: string, fallbackFilename: 
   const match = /filename="?([^";]+)"?/i.exec(disposition);
   const filename = match?.[1] || fallbackFilename;
   const blob = await res.blob();
+
+  return { blob, filename, mime: res.headers.get('content-type') || blob.type || 'application/octet-stream' };
+}
+
+export async function downloadAuthenticatedFile(path: string, fallbackFilename: string): Promise<void> {
+  const { blob, filename } = await fetchAuthenticatedBlob(path, fallbackFilename);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

@@ -10,7 +10,17 @@ use ZipArchive;
 /** Minimal dependency-free XLSX/CSV reader and XLSX template builder for candidate import/export. */
 class SimpleSpreadsheet
 {
-    public const CANDIDATE_HEADERS = [
+    public const CANDIDATE_TEMPLATE_HEADERS = [
+        'Full Name',
+        'Email',
+        'Phone',
+        'Position of Interest',
+        'Education',
+        'Experience',
+        'HR Notes',
+    ];
+
+    public const CANDIDATE_EXPORT_HEADERS = [
         'Candidate ID',
         'Full Name',
         'Email',
@@ -18,13 +28,12 @@ class SimpleSpreadsheet
         'Position of Interest',
         'Education',
         'Experience',
-        'Source',
         'CV',
         'HR Notes',
-        'Registered By',
-        'Registered At',
         'Status',
     ];
+
+    public const CANDIDATE_HEADERS = self::CANDIDATE_TEMPLATE_HEADERS;
 
     /** Builds a valid single-sheet OOXML .xlsx binary with inline text cells. */
     public static function buildXlsxBinary(array $headers, array $rows = [], string $sheetName = 'Kandidat'): string

@@ -787,46 +787,85 @@ class RbacAndPayrollSecurityTest extends TestCase
             'position_of_interest' => 'Store Supervisor',
             'education' => 'S1 Manajemen',
             'experience' => '4 tahun ritel',
-            'source' => 'LinkedIn',
             'cv_file' => $cvUpload,
             'hr_notes' => 'Siap interview teknis',
-            'registered_by' => $hr->name,
-            'registered_at' => '2026-12-19',
             'status' => 'Registered',
         ])->assertStatus(201);
 
         $createdCode = $created->json('data.candidate_code');
         $createdId = $created->json('data.id');
-        $this->assertStringStartsWith('CND-', $createdCode);
+        // Sequential Candidate ID matches tenant code pattern NUSANTARA-CND-01
+        $this->assertSame('NUSANTARA-CND-01', $createdCode);
         $this->assertTrue((bool) $created->json('data.has_cv_file'));
+        // HR role does not see registrar metadata in API responses
+        $this->assertNull($created->json('data.registered_by'));
+        $this->assertNull($created->json('data.registered_at'));
 
-        $this->get("/api/v1/candidates/{$createdId}/cv")
+        // Inline preview & download
+        $this->get("/api/v1/candidates/{$createdId}/cv?inline=1")
             ->assertStatus(200)
-            ->assertHeader('Content-Disposition', 'attachment; filename="cv_budi_santoso.pdf"');
+            ->assertHeader('Content-Disposition', 'inline; filename="cv_budi_santoso.pdf"');
 
-        // Download template .xlsx and verify it builds rows matching the importer 1:1
+        // Replace CV via multipart POST /candidates/{id}/cv
+        $cvReplace = UploadedFile::fake()->createWithContent('cv_budi_revisi.pdf', "%PDF-1.4\nUpdated CV\n%%EOF");
+        $this->post("/api/v1/candidates/{$createdId}/cv", ['cv_file' => $cvReplace])
+            ->assertStatus(200)
+            ->assertJsonPath('data.cv_filename', 'cv_budi_revisi.pdf');
+
+        // Delete CV via DELETE /candidates/{id}/cv
+        $this->deleteJson("/api/v1/candidates/{$createdId}/cv")
+            ->assertStatus(200)
+            ->assertJsonPath('data.has_cv_file', false)
+            ->assertJsonPath('data.cv_filename', null);
+
+        // Chunked CV upload (>3MB path) via JSON chunks
+        $chunkPayload = base64_encode("%PDF-1.4\nChunked CV Data\n%%EOF");
+        $this->postJson("/api/v1/candidates/{$createdId}/cv", [
+            'chunk_data' => $chunkPayload,
+            'chunk_index' => 0,
+            'total_chunks' => 1,
+            'cv_filename' => 'cv_chunked.pdf',
+            'cv_mime' => 'application/pdf',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.has_cv_file', true)
+            ->assertJsonPath('data.cv_filename', 'cv_chunked.pdf');
+
+        // Edit candidate profile while candidate_code remains immutable
+        $this->patchJson("/api/v1/candidates/{$createdId}", [
+            'candidate_code' => 'HACKED-999',
+            'full_name' => 'Budi Santoso Updated',
+            'email' => 'budi.santoso@example.com',
+            'phone' => '081234567891',
+            'position_of_interest' => 'Area Manager',
+            'education' => 'S1 Manajemen',
+            'experience' => '5 tahun ritel',
+            'hr_notes' => 'Lolos user interview',
+            'status' => 'Active',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.candidate_code', 'NUSANTARA-CND-01')
+            ->assertJsonPath('data.full_name', 'Budi Santoso Updated')
+            ->assertJsonPath('data.status', 'Active');
+
+        // Download template .xlsx (7 columns only: no Candidate ID, CV, Source, Registered, Status)
         $tplResponse = $this->get('/api/v1/candidates/template')->assertStatus(200);
         $this->assertStringContainsString('spreadsheetml', (string) $tplResponse->headers->get('Content-Type'));
+        $this->assertSame([
+            'Full Name', 'Email', 'Phone', 'Position of Interest', 'Education', 'Experience', 'HR Notes',
+        ], SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS);
 
         $importRows = [];
         for ($i = 1; $i <= 11; $i++) {
             $importRows[] = [
-                '', // blank Candidate ID -> auto-generated
                 "Kandidat Impor {$i}",
                 "kandidat{$i}@example.com",
                 "081300000{$i}",
                 'Kasir Operasional',
                 'SMA/SMK',
                 '2 tahun kasir',
-                'JobStreet',
-                "cv_kandidat_{$i}.pdf",
                 'Lolos administrasi',
-                $hr->name,
-                '2026-12-19',
-                $i % 2 === 0 ? 'Active' : 'Registered',
             ];
         }
-        $xlsxBinary = SimpleSpreadsheet::buildXlsxBinary(SimpleSpreadsheet::CANDIDATE_HEADERS, $importRows);
+        $xlsxBinary = SimpleSpreadsheet::buildXlsxBinary(SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS, $importRows);
         $tmpXlsx = tempnam(sys_get_temp_dir(), 'test_cnd_').'.xlsx';
         file_put_contents($tmpXlsx, $xlsxBinary);
         $xlsxFile = new UploadedFile($tmpXlsx, 'kandidat.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
@@ -837,33 +876,47 @@ class RbacAndPayrollSecurityTest extends TestCase
             ->assertJsonPath('data.failed_count', 0);
         @unlink($tmpXlsx);
 
-        // Also test semicolon-delimited CSV import (Indonesian Excel format)
-        $csvContent = implode(';', SimpleSpreadsheet::CANDIDATE_HEADERS)."\n"
-            .";Siti Aminah;siti.aminah@example.com;0815111222;Admin Gudang;D3;1 tahun logistik;Referral;cv_siti.pdf;Direkomendasikan;;2026-12-19;Active\n";
+        // Also test semicolon-delimited 7-column CSV import (Indonesian Excel format)
+        $csvContent = implode(';', SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS)."\n"
+            ."Siti Aminah;siti.aminah@example.com;0815111222;Admin Gudang;D3;1 tahun logistik;Direkomendasikan\n";
         $csvFile = UploadedFile::fake()->createWithContent('kandidat.csv', $csvContent);
         $this->post('/api/v1/candidates/import', ['file' => $csvFile])
             ->assertStatus(201)
             ->assertJsonPath('data.imported_count', 1);
 
-        // Pagination strictly max 10 rows per page
+        // Verify sequential codes NUSANTARA-CND-02 .. NUSANTARA-CND-13 were generated automatically
+        $siti = Candidate::where('email', 'siti.aminah@example.com')->firstOrFail();
+        $this->assertSame('NUSANTARA-CND-13', $siti->candidate_code);
+        $this->assertSame('Registered', $siti->status);
+        $this->assertSame($hr->name, $siti->registered_by);
+
+        // Pagination strictly max 10 rows per page; HR response hides registered_by/at
         $p1 = $this->getJson('/api/v1/candidates?per_page=50&page=1')
             ->assertStatus(200)
             ->assertJsonPath('meta.per_page', 10)
-            ->assertJsonPath('meta.page', 1);
+            ->assertJsonPath('meta.can_view_registrar', false)
+            ->assertJsonPath('meta.next_candidate_code', 'NUSANTARA-CND-14');
         $this->assertCount(10, $p1->json('data'));
-        $this->assertGreaterThanOrEqual(13, (int) $p1->json('meta.total'));
+        $this->assertNull($p1->json('data.0.registered_by'));
 
-        $p2 = $this->getJson('/api/v1/candidates?per_page=10&page=2')
+        // Admin role CAN view registered_by & registered_at
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($admin);
+        $adminList = $this->getJson('/api/v1/candidates?per_page=10&page=1')
             ->assertStatus(200)
-            ->assertJsonPath('meta.page', 2);
-        $this->assertGreaterThanOrEqual(3, count($p2->json('data')));
+            ->assertJsonPath('meta.can_view_registrar', true);
+        $this->assertSame($hr->name, $adminList->json('data.0.registered_by'));
+        $this->assertNotNull($adminList->json('data.0.registered_at'));
 
-        // Plain text-only Excel CSV export
+        // Plain text-only Excel CSV export contains no Registered By / Registered At / Source columns
         $expRes = $this->get('/api/v1/candidates/export')->assertStatus(200);
         $csvBody = $expRes->streamedContent();
+        $firstLine = strtok($csvBody, "\r\n");
         $this->assertStringStartsWith("\xEF\xBB\xBF", $csvBody);
-        $this->assertStringContainsString('Full Name', $csvBody);
-        $this->assertStringContainsString('Budi Santoso', $csvBody);
+        $this->assertStringNotContainsString('Registered By', (string) $firstLine);
+        $this->assertStringNotContainsString('Registered At', (string) $firstLine);
+        $this->assertStringNotContainsString('Source', (string) $firstLine);
+        $this->assertStringContainsString('Budi Santoso Updated', $csvBody);
         $this->assertStringContainsString('Siti Aminah', $csvBody);
     }
 }

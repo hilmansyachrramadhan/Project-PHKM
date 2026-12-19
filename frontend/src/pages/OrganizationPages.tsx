@@ -1,7 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest, downloadAuthenticatedFile, formatIdr } from '../lib/api';
+import { apiRequest, downloadAuthenticatedFile, fetchAuthenticatedBlob, formatIdr } from '../lib/api';
 
 interface Branch {
   id: number;
@@ -194,6 +194,7 @@ interface CandidateItem {
   experience?: string | null;
   source?: string | null;
   cv_filename?: string | null;
+  cv_mime?: string | null;
   has_cv_file?: boolean;
   hr_notes?: string | null;
   registered_by?: string | null;
@@ -201,19 +202,85 @@ interface CandidateItem {
   status: string;
 }
 
+const MAX_CV_BYTES = 5 * 1024 * 1024;
+const DIRECT_CV_LIMIT = 3 * 1024 * 1024;
+const CHUNK_RAW_BYTES = 2_400_000; // Multiple of 3 bytes so base64 chunks concatenate cleanly under Vercel 4.5 MB limit.
+
+function formatFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+function validateCvFile(file: File): string | null {
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  if (!['pdf', 'doc', 'docx'].includes(ext)) {
+    return 'Format CV harus PDF, DOC, atau DOCX.';
+  }
+  if (file.size <= 0) {
+    return 'File CV tidak boleh kosong (0 byte).';
+  }
+  if (file.size > MAX_CV_BYTES) {
+    return `Ukuran file "${file.name}" (${formatFileSize(file.size)}) melebihi batas maksimal 5 MB.`;
+  }
+  return null;
+}
+
+function uint8ToBase64(bytes: Uint8Array): string {
+  let binary = '';
+  const step = 0x8000;
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + step));
+  }
+  return btoa(binary);
+}
+
+async function uploadCandidateCvFile(candidateId: number, file: File): Promise<void> {
+  if (file.size <= DIRECT_CV_LIMIT) {
+    const body = new FormData();
+    body.append('cv_file', file);
+    await apiRequest(`/candidates/${candidateId}/cv`, { method: 'POST', body });
+    return;
+  }
+
+  const buffer = new Uint8Array(await file.arrayBuffer());
+  const totalChunks = Math.ceil(buffer.length / CHUNK_RAW_BYTES);
+  for (let idx = 0; idx < totalChunks; idx++) {
+    const slice = buffer.subarray(idx * CHUNK_RAW_BYTES, (idx + 1) * CHUNK_RAW_BYTES);
+    await apiRequest(`/candidates/${candidateId}/cv`, {
+      method: 'POST',
+      body: JSON.stringify({
+        chunk_data: uint8ToBase64(slice),
+        chunk_index: idx,
+        total_chunks: totalChunks,
+        cv_filename: file.name,
+        cv_mime: file.type || undefined,
+      }),
+    });
+  }
+}
+
 export function RecruitmentPage() {
-  const { scopeKey, allTenantsMode, activeTenant, user, hasPermission } = useAuth();
+  const { scopeKey, allTenantsMode, activeTenant, hasPermission, context, isPlatformSuperadmin } = useAuth();
   const canManage = hasPermission('hr.recruitment.manage');
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const fallbackAdmin = isPlatformSuperadmin || context?.role?.name === 'tenant_superadmin';
 
   const [activeTab, setActiveTab] = useState<'candidates' | 'requisitions'>('candidates');
   const [requisitions, setRequisitions] = useState<any[]>([]);
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
-  const [meta, setMeta] = useState<{ page: number; per_page: number; total: number; last_page: number }>({
+  const [meta, setMeta] = useState<{
+    page: number;
+    per_page: number;
+    total: number;
+    last_page: number;
+    next_candidate_code: string;
+    can_view_registrar: boolean;
+  }>({
     page: 1,
     per_page: 10,
     total: 0,
     last_page: 1,
+    next_candidate_code: 'Otomatis',
+    can_view_registrar: fallbackAdmin,
   });
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState('');
@@ -221,7 +288,8 @@ export function RecruitmentPage() {
   const [loading, setLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
-  const [createOpen, setCreateOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [editingCandidate, setEditingCandidate] = useState<CandidateItem | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -232,11 +300,8 @@ export function RecruitmentPage() {
     position_of_interest: '',
     education: 'S1',
     experience: '',
-    source: 'LinkedIn',
-    cv_filename: '',
+    source: '',
     hr_notes: '',
-    registered_by: user?.name || '',
-    registered_at: todayStr,
     status: 'Registered',
   });
   const [cvFile, setCvFile] = useState<File | null>(null);
@@ -247,6 +312,30 @@ export function RecruitmentPage() {
     errors: { row: number; message: string }[];
   } | null>(null);
 
+  const [previewState, setPreviewState] = useState<{
+    open: boolean;
+    candidateId: number | null;
+    title: string;
+    filename: string;
+    url: string | null;
+    isPdf: boolean;
+    loading: boolean;
+    error: string | null;
+  }>({
+    open: false,
+    candidateId: null,
+    title: '',
+    filename: '',
+    url: null,
+    isPdf: false,
+    loading: false,
+    error: null,
+  });
+
+  const formCvInputRef = useRef<HTMLInputElement | null>(null);
+  const rowCvInputRef = useRef<HTMLInputElement | null>(null);
+  const rowCvTargetIdRef = useRef<number | null>(null);
+
   useEffect(() => {
     setPage(1);
   }, [scopeKey]);
@@ -254,6 +343,12 @@ export function RecruitmentPage() {
   useEffect(() => {
     apiRequest<any[]>('/requisitions').then((r) => setRequisitions(r.data)).catch(() => {});
   }, [scopeKey]);
+
+  useEffect(() => {
+    return () => {
+      if (previewState.url) URL.revokeObjectURL(previewState.url);
+    };
+  }, [previewState.url]);
 
   const loadCandidates = async (targetPage = page) => {
     setLoading(true);
@@ -268,6 +363,8 @@ export function RecruitmentPage() {
         per_page: Number(res.meta?.per_page ?? 10),
         total: Number(res.meta?.total ?? (res.data?.length || 0)),
         last_page: Number(res.meta?.last_page ?? 1),
+        next_candidate_code: String(res.meta?.next_candidate_code || 'Otomatis'),
+        can_view_registrar: Boolean(res.meta?.can_view_registrar ?? fallbackAdmin),
       });
     } catch (err) {
       setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal memuat daftar kandidat.' });
@@ -280,8 +377,79 @@ export function RecruitmentPage() {
     loadCandidates(page);
   }, [scopeKey, page, search, statusFilter]);
 
+  const closePreview = () => {
+    setPreviewState((prev) => {
+      if (prev.url) URL.revokeObjectURL(prev.url);
+      return { open: false, candidateId: null, title: '', filename: '', url: null, isPdf: false, loading: false, error: null };
+    });
+  };
+
+  const openLocalFilePreview = (file: File) => {
+    const url = URL.createObjectURL(file);
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    setPreviewState({
+      open: true,
+      candidateId: editingCandidate?.id ?? null,
+      title: form.full_name || 'Pratinjau CV Baru',
+      filename: file.name,
+      url,
+      isPdf,
+      loading: false,
+      error: null,
+    });
+  };
+
+  const openCandidateCvPreview = async (c: CandidateItem) => {
+    setPreviewState({
+      open: true,
+      candidateId: c.id,
+      title: `${c.full_name} (${c.candidate_code})`,
+      filename: c.cv_filename || `${c.candidate_code}-cv.pdf`,
+      url: null,
+      isPdf: false,
+      loading: true,
+      error: null,
+    });
+    try {
+      const { blob, filename, mime } = await fetchAuthenticatedBlob(
+        `/candidates/${c.id}/cv?inline=1`,
+        c.cv_filename || `${c.candidate_code}-cv.pdf`,
+      );
+      const url = URL.createObjectURL(blob);
+      const isPdf = mime.toLowerCase().includes('pdf') || filename.toLowerCase().endsWith('.pdf');
+      setPreviewState({
+        open: true,
+        candidateId: c.id,
+        title: `${c.full_name} (${c.candidate_code})`,
+        filename,
+        url,
+        isPdf,
+        loading: false,
+        error: null,
+      });
+    } catch (err) {
+      setPreviewState((prev) => ({
+        ...prev,
+        loading: false,
+        error: err instanceof Error ? err.message : 'Gagal memuat pratinjau CV.',
+      }));
+    }
+  };
+
+  const handleSelectFormCv = (file: File | null) => {
+    if (!file) return;
+    const err = validateCvFile(file);
+    if (err) {
+      setFeedback({ tone: 'error', text: err });
+      return;
+    }
+    setFeedback(null);
+    setCvFile(file);
+  };
+
   const openCreateDrawer = () => {
     setFeedback(null);
+    setEditingCandidate(null);
     setForm({
       full_name: '',
       email: '',
@@ -289,47 +457,165 @@ export function RecruitmentPage() {
       position_of_interest: '',
       education: 'S1',
       experience: '',
-      source: 'LinkedIn',
-      cv_filename: '',
+      source: '',
       hr_notes: '',
-      registered_by: user?.name || '',
-      registered_at: new Date().toISOString().slice(0, 10),
       status: 'Registered',
     });
     setCvFile(null);
-    setCreateOpen(true);
+    setDrawerOpen(true);
   };
 
-  const handleCreateSubmit = async (e: FormEvent) => {
+  const openEditDrawer = (c: CandidateItem) => {
+    setFeedback(null);
+    setEditingCandidate(c);
+    setForm({
+      full_name: c.full_name || '',
+      email: c.email || '',
+      phone: c.phone || '',
+      position_of_interest: c.position_of_interest || '',
+      education: c.education || 'S1',
+      experience: c.experience || '',
+      source: c.source || '',
+      hr_notes: c.hr_notes || '',
+      status: c.status || 'Registered',
+    });
+    setCvFile(null);
+    setDrawerOpen(true);
+  };
+
+  const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
     setFeedback(null);
     try {
-      const body = new FormData();
-      body.append('full_name', form.full_name.trim());
-      body.append('email', form.email.trim());
-      if (form.phone.trim()) body.append('phone', form.phone.trim());
-      if (form.position_of_interest.trim()) body.append('position_of_interest', form.position_of_interest.trim());
-      body.append('education', form.education.trim() || '-');
-      if (form.experience.trim()) body.append('experience', form.experience.trim());
-      if (form.source.trim()) body.append('source', form.source.trim());
-      if (form.cv_filename.trim()) body.append('cv_filename', form.cv_filename.trim());
-      if (cvFile) body.append('cv_file', cvFile);
-      if (form.hr_notes.trim()) body.append('hr_notes', form.hr_notes.trim());
-      if (form.registered_by.trim()) body.append('registered_by', form.registered_by.trim());
-      if (form.registered_at) body.append('registered_at', form.registered_at);
-      body.append('status', form.status);
-
-      const res = await apiRequest<CandidateItem>('/candidates', { method: 'POST', body });
-      setCreateOpen(false);
-      setFeedback({
-        tone: 'success',
-        text: `Talenta ${res.data.full_name} (${res.data.candidate_code}) berhasil didaftarkan.`,
-      });
-      setPage(1);
-      await loadCandidates(1);
+      if (editingCandidate) {
+        const res = await apiRequest<CandidateItem>(`/candidates/${editingCandidate.id}`, {
+          method: 'PATCH',
+          body: JSON.stringify({
+            full_name: form.full_name.trim(),
+            email: form.email.trim(),
+            phone: form.phone.trim() || null,
+            position_of_interest: form.position_of_interest.trim() || null,
+            education: form.education.trim() || '-',
+            experience: form.experience.trim() || null,
+            source: form.source.trim() || null,
+            hr_notes: form.hr_notes.trim() || null,
+            status: form.status,
+          }),
+        });
+        if (cvFile) {
+          await uploadCandidateCvFile(editingCandidate.id, cvFile);
+        }
+        setDrawerOpen(false);
+        setFeedback({ tone: 'success', text: `Data ${res.data.full_name} (${res.data.candidate_code}) berhasil diperbarui.` });
+        await loadCandidates(page);
+      } else {
+        let createdCandidate: CandidateItem;
+        if (cvFile && cvFile.size <= DIRECT_CV_LIMIT) {
+          const body = new FormData();
+          body.append('full_name', form.full_name.trim());
+          body.append('email', form.email.trim());
+          if (form.phone.trim()) body.append('phone', form.phone.trim());
+          if (form.position_of_interest.trim()) body.append('position_of_interest', form.position_of_interest.trim());
+          body.append('education', form.education.trim() || '-');
+          if (form.experience.trim()) body.append('experience', form.experience.trim());
+          if (form.source.trim()) body.append('source', form.source.trim());
+          body.append('cv_file', cvFile);
+          if (form.hr_notes.trim()) body.append('hr_notes', form.hr_notes.trim());
+          body.append('status', form.status);
+          const res = await apiRequest<CandidateItem>('/candidates', { method: 'POST', body });
+          createdCandidate = res.data;
+        } else {
+          const res = await apiRequest<CandidateItem>('/candidates', {
+            method: 'POST',
+            body: JSON.stringify({
+              full_name: form.full_name.trim(),
+              email: form.email.trim(),
+              phone: form.phone.trim() || null,
+              position_of_interest: form.position_of_interest.trim() || null,
+              education: form.education.trim() || '-',
+              experience: form.experience.trim() || null,
+              source: form.source.trim() || null,
+              hr_notes: form.hr_notes.trim() || null,
+              status: form.status,
+            }),
+          });
+          createdCandidate = res.data;
+          if (cvFile) {
+            await uploadCandidateCvFile(createdCandidate.id, cvFile);
+          }
+        }
+        setDrawerOpen(false);
+        setFeedback({
+          tone: 'success',
+          text: `Talenta ${createdCandidate.full_name} (${createdCandidate.candidate_code}) berhasil didaftarkan.`,
+        });
+        setPage(1);
+        await loadCandidates(1);
+      }
     } catch (err) {
       setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal menyimpan data kandidat.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const triggerRowCvPicker = (candidateId: number) => {
+    rowCvTargetIdRef.current = candidateId;
+    if (rowCvInputRef.current) {
+      rowCvInputRef.current.value = '';
+      rowCvInputRef.current.click();
+    }
+  };
+
+  const handleRowCvSelected = async (file: File | null) => {
+    const targetId = rowCvTargetIdRef.current;
+    rowCvTargetIdRef.current = null;
+    if (!file || !targetId) return;
+
+    const err = validateCvFile(file);
+    if (err) {
+      setFeedback({ tone: 'error', text: err });
+      return;
+    }
+
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      await uploadCandidateCvFile(targetId, file);
+      setFeedback({ tone: 'success', text: `CV "${file.name}" berhasil diunggah.` });
+      if (editingCandidate?.id === targetId) {
+        setEditingCandidate((prev) => (prev ? { ...prev, cv_filename: file.name, has_cv_file: true } : prev));
+      }
+      if (previewState.open && previewState.candidateId === targetId) {
+        const refreshed = candidates.find((c) => c.id === targetId);
+        if (refreshed) {
+          await openCandidateCvPreview({ ...refreshed, cv_filename: file.name, has_cv_file: true });
+        }
+      }
+      await loadCandidates(page);
+    } catch (e) {
+      setFeedback({ tone: 'error', text: e instanceof Error ? e.message : 'Gagal mengunggah CV.' });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleDeleteCandidateCv = async (candidateId: number) => {
+    setSubmitting(true);
+    setFeedback(null);
+    try {
+      await apiRequest(`/candidates/${candidateId}/cv`, { method: 'DELETE' });
+      setFeedback({ tone: 'success', text: 'Dokumen CV berhasil dihapus.' });
+      if (editingCandidate?.id === candidateId) {
+        setEditingCandidate((prev) => (prev ? { ...prev, cv_filename: null, has_cv_file: false } : prev));
+      }
+      if (previewState.open && previewState.candidateId === candidateId) {
+        closePreview();
+      }
+      await loadCandidates(page);
+    } catch (e) {
+      setFeedback({ tone: 'error', text: e instanceof Error ? e.message : 'Gagal menghapus CV.' });
     } finally {
       setSubmitting(false);
     }
@@ -388,11 +674,20 @@ export function RecruitmentPage() {
     }
   };
 
+  const colCount = 6 + (meta.can_view_registrar ? 1 : 0) + (allTenantsMode ? 1 : 0) + (canManage ? 1 : 0);
+
   return (
     <div>
+      <input
+        ref={rowCvInputRef}
+        type="file"
+        accept=".pdf,.doc,.docx"
+        className="hidden"
+        onChange={(e) => handleRowCvSelected(e.target.files?.[0] || null)}
+      />
       <PageHeader
         title="Rekrutmen & Talenta"
-        subtitle="Pendataan kandidat talenta, impor/ekspor Excel terstandar, dan requisition tenaga kerja."
+        subtitle="Pendataan kandidat talenta, unggah & pratinjau CV, impor/ekspor Excel terstandar, dan requisition tenaga kerja."
         actions={
           <div className="flex flex-wrap gap-2">
             <button
@@ -512,24 +807,25 @@ export function RecruitmentPage() {
                   <th className="px-4 py-3">Candidate ID</th>
                   <th className="px-4 py-3">Kandidat &amp; Kontak</th>
                   <th className="px-4 py-3">Posisi &amp; Pengalaman</th>
-                  <th className="px-4 py-3">Pendidikan &amp; Source</th>
-                  <th className="px-4 py-3">CV</th>
-                  <th className="px-4 py-3">HR Notes &amp; Registrasi</th>
+                  <th className="px-4 py-3">Pendidikan &amp; Catatan</th>
+                  <th className="px-4 py-3">Dokumen CV</th>
+                  {meta.can_view_registrar && <th className="px-4 py-3">Pendaftar (Admin)</th>}
                   {allTenantsMode && <th className="px-4 py-3">PT</th>}
                   <th className="px-4 py-3">Status</th>
+                  {canManage && <th className="px-4 py-3 text-right">Aksi</th>}
                 </tr>
               </thead>
               <tbody className="divide-y divide-light-outline-variant">
                 {loading && candidates.length === 0 && (
                   <tr>
-                    <td colSpan={allTenantsMode ? 8 : 7} className="px-4 py-8 text-center text-xs text-light-on-surface-variant">
+                    <td colSpan={colCount} className="px-4 py-8 text-center text-xs text-light-on-surface-variant">
                       Memuat daftar talenta...
                     </td>
                   </tr>
                 )}
                 {!loading && candidates.length === 0 && (
                   <tr>
-                    <td colSpan={allTenantsMode ? 8 : 7} className="px-4 py-8 text-center text-xs text-light-on-surface-variant">
+                    <td colSpan={colCount} className="px-4 py-8 text-center text-xs text-light-on-surface-variant">
                       Belum ada data kandidat untuk filter ini.
                     </td>
                   </tr>
@@ -546,34 +842,82 @@ export function RecruitmentPage() {
                       <div className="text-xs font-medium">{c.position_of_interest || '-'}</div>
                       {c.experience && <div className="text-xs text-light-on-surface-variant mt-0.5">{c.experience}</div>}
                     </td>
-                    <td className="px-4 py-3 text-xs">
-                      <div>{c.education}</div>
-                      <div className="text-light-on-surface-variant">{c.source || '-'}</div>
+                    <td className="px-4 py-3 text-xs max-w-[220px]">
+                      <div className="font-medium">{c.education}</div>
+                      {c.hr_notes && <div className="text-light-on-surface-variant mt-0.5 line-clamp-2">{c.hr_notes}</div>}
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {c.has_cv_file ? (
+                        <div className="space-y-1.5">
+                          <div className="font-medium text-light-on-surface truncate max-w-[160px]" title={c.cv_filename || ''}>
+                            {c.cv_filename || 'cv-kandidat.pdf'}
+                          </div>
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => openCandidateCvPreview(c)}
+                              className="px-2 py-0.5 rounded border border-light-secondary text-light-secondary font-semibold hover:bg-light-surface-container-low"
+                            >
+                              Preview
+                            </button>
+                            {canManage && (
+                              <>
+                                <button
+                                  type="button"
+                                  disabled={submitting}
+                                  onClick={() => triggerRowCvPicker(c.id)}
+                                  className="px-2 py-0.5 rounded border border-light-outline-variant text-light-on-surface font-semibold hover:bg-light-surface-container-low"
+                                >
+                                  Replace
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={submitting}
+                                  onClick={() => handleDeleteCandidateCv(c.id)}
+                                  className="px-2 py-0.5 rounded border border-light-error/40 text-light-error font-semibold hover:bg-light-error-container"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ) : canManage ? (
                         <button
                           type="button"
-                          onClick={() => downloadAuthenticatedFile(`/candidates/${c.id}/cv`, c.cv_filename || `${c.candidate_code}-cv.pdf`)}
-                          className="text-light-secondary font-semibold hover:underline inline-flex items-center gap-1"
+                          disabled={submitting}
+                          onClick={() => triggerRowCvPicker(c.id)}
+                          className="px-2.5 py-1 rounded border border-dashed border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary font-semibold inline-flex items-center gap-1"
                         >
-                          <span className="material-symbols-outlined text-[14px]">attach_file</span>
-                          {c.cv_filename || 'Unduh CV'}
+                          <span className="material-symbols-outlined text-[14px]">upload_file</span>
+                          Upload CV
                         </button>
                       ) : (
-                        <span className="text-light-on-surface-variant">{c.cv_filename || '-'}</span>
+                        <span className="text-light-on-surface-variant">-</span>
                       )}
                     </td>
-                    <td className="px-4 py-3 text-xs max-w-[220px]">
-                      {c.hr_notes && <div className="text-light-on-surface line-clamp-2">{c.hr_notes}</div>}
-                      <div className="text-light-on-surface-variant mt-0.5">
-                        {(c.registered_by || 'Sistem')} · {c.registered_at ? String(c.registered_at).slice(0, 10) : '-'}
-                      </div>
-                    </td>
+                    {meta.can_view_registrar && (
+                      <td className="px-4 py-3 text-xs text-light-on-surface-variant">
+                        <div className="font-medium text-light-on-surface">{c.registered_by || 'Sistem'}</div>
+                        <div>{c.registered_at ? String(c.registered_at).slice(0, 10) : '-'}</div>
+                      </td>
+                    )}
                     {allTenantsMode && (
                       <td className="px-4 py-3 text-xs font-mono">{c.tenant?.code || `#${c.tenant_id}`}</td>
                     )}
                     <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
+                    {canManage && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => openEditDrawer(c)}
+                          className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1"
+                        >
+                          <span className="material-symbols-outlined text-[14px]">edit</span>
+                          Edit
+                        </button>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
@@ -626,19 +970,19 @@ export function RecruitmentPage() {
       )}
 
       <SlideDrawer
-        open={createOpen}
-        title="Tambah Talenta Rekrutmen"
+        open={drawerOpen}
+        title={editingCandidate ? 'Edit Data Talenta' : 'Tambah Talenta Rekrutmen'}
         subtitle={activeTenant ? `PT: ${activeTenant.name}` : 'Rekrutmen & Talenta'}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => setDrawerOpen(false)}
       >
-        <form onSubmit={handleCreateSubmit} className="space-y-3 text-sm">
+        <form onSubmit={handleFormSubmit} className="space-y-3 text-sm">
           <div>
-            <label className="block text-xs font-semibold text-light-on-surface-variant mb-1">Candidate ID</label>
+            <label className="block text-xs font-semibold text-light-on-surface-variant mb-1">Candidate ID (Otomatis)</label>
             <input
               type="text"
-              readOnly
-              value="Otomatis dibuat sistem (CND-YYYYMMDD-XXXX)"
-              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low text-xs text-light-on-surface-variant font-mono"
+              disabled
+              value={editingCandidate ? editingCandidate.candidate_code : meta.next_candidate_code}
+              className="w-full px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container text-xs text-light-on-surface-variant font-mono cursor-not-allowed"
             />
           </div>
           <div>
@@ -698,7 +1042,7 @@ export function RecruitmentPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Source</label>
+              <label className="block text-xs font-semibold mb-1">Source (Opsional)</label>
               <input
                 type="text"
                 list="candidate-sources"
@@ -728,24 +1072,93 @@ export function RecruitmentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">CV (Unggah PDF/DOC/DOCX maks. 2 MB atau isi nama/tautan)</label>
+            <label className="block text-xs font-semibold mb-1">CV Dokumen (PDF/DOC/DOCX · Maks. 1 File, 5 MB)</label>
             <input
+              ref={formCvInputRef}
               type="file"
               accept=".pdf,.doc,.docx"
+              className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0] || null;
-                setCvFile(f);
-                if (f) setForm((prev) => ({ ...prev, cv_filename: f.name }));
+                handleSelectFormCv(e.target.files?.[0] || null);
+                e.target.value = '';
               }}
-              className="w-full text-xs mb-1.5"
             />
-            <input
-              type="text"
-              value={form.cv_filename}
-              onChange={(e) => setForm((f) => ({ ...f, cv_filename: e.target.value }))}
-              placeholder="Nama file atau tautan CV (opsional)"
-              className="w-full px-3 py-2 rounded border border-light-outline-variant text-xs"
-            />
+            {!cvFile && !(editingCandidate?.has_cv_file) ? (
+              <div
+                role="button"
+                tabIndex={0}
+                onClick={() => formCvInputRef.current?.click()}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    formCvInputRef.current?.click();
+                  }
+                }}
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleSelectFormCv(e.dataTransfer.files?.[0] || null);
+                }}
+                className="w-full border-2 border-dashed border-light-outline-variant rounded-lg px-4 py-6 text-center cursor-pointer hover:border-light-primary hover:bg-light-surface-container-low/60 transition-colors"
+              >
+                <div className="flex flex-col items-center justify-center gap-1.5">
+                  <span className="material-symbols-outlined text-[28px] text-light-secondary">cloud_upload</span>
+                  <div className="text-xs font-semibold text-light-on-surface">
+                    Klik di tengah kotak ini untuk upload CV
+                  </div>
+                  <div className="text-[11px] text-light-on-surface-variant">
+                    Format PDF, DOC, atau DOCX · Maksimal 1 file (5 MB)
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="w-full border-2 border-dashed border-light-secondary/60 rounded-lg p-3.5 bg-light-surface-container-low/40 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="text-xs font-semibold text-light-on-surface truncate">
+                      {cvFile ? cvFile.name : editingCandidate?.cv_filename}
+                    </div>
+                    <div className="text-[11px] text-light-on-surface-variant">
+                      {cvFile ? `${formatFileSize(cvFile.size)} · Siap diunggah` : 'Tersimpan di database'}
+                    </div>
+                  </div>
+                  <span className="material-symbols-outlined text-[20px] text-light-success shrink-0">description</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (cvFile) openLocalFilePreview(cvFile);
+                      else if (editingCandidate) openCandidateCvPreview(editingCandidate);
+                    }}
+                    className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+                  >
+                    Preview
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => formCvInputRef.current?.click()}
+                    className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+                  >
+                    Replace
+                  </button>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    onClick={() => {
+                      if (cvFile) {
+                        setCvFile(null);
+                      } else if (editingCandidate) {
+                        handleDeleteCandidateCv(editingCandidate.id);
+                      }
+                    }}
+                    className="px-2.5 py-1 rounded border border-light-error/40 text-light-error bg-white text-xs font-semibold hover:bg-light-error-container"
+                  >
+                    Delete
+                  </button>
+                </div>
+              </div>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">HR Notes</label>
@@ -757,26 +1170,6 @@ export function RecruitmentPage() {
               className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold mb-1">Registered By</label>
-              <input
-                type="text"
-                value={form.registered_by}
-                onChange={(e) => setForm((f) => ({ ...f, registered_by: e.target.value }))}
-                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Registered At</label>
-              <input
-                type="date"
-                value={form.registered_at}
-                onChange={(e) => setForm((f) => ({ ...f, registered_at: e.target.value }))}
-                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
-              />
-            </div>
-          </div>
           <div>
             <label className="block text-xs font-semibold mb-1">Status *</label>
             <select
@@ -786,14 +1179,15 @@ export function RecruitmentPage() {
             >
               <option value="Registered">Registered</option>
               <option value="Active">Active</option>
+              {editingCandidate?.status === 'interview' && <option value="interview">interview</option>}
             </select>
           </div>
           <div className="pt-2 flex justify-end gap-2">
-            <button type="button" onClick={() => setCreateOpen(false)} className="px-4 py-2 rounded border border-light-outline-variant text-xs font-semibold">
+            <button type="button" onClick={() => setDrawerOpen(false)} className="px-4 py-2 rounded border border-light-outline-variant text-xs font-semibold">
               Batal
             </button>
             <button type="submit" disabled={submitting} className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold disabled:opacity-50">
-              {submitting ? 'Menyimpan...' : 'Simpan Talenta'}
+              {submitting ? 'Menyimpan...' : editingCandidate ? 'Simpan Perubahan' : 'Simpan Talenta'}
             </button>
           </div>
         </form>
@@ -809,7 +1203,7 @@ export function RecruitmentPage() {
           <div className="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant text-xs space-y-2">
             <div className="font-semibold text-light-on-surface">Gunakan Template Resmi agar Kolom 100% Sesuai:</div>
             <p className="text-light-on-surface-variant">
-              Urutan kolom: Candidate ID (kosongkan untuk otomatis), Full Name, Email, Phone, Position of Interest, Education, Experience, Source, CV, HR Notes, Registered By, Registered At, Status (Registered / Active).
+              Urutan kolom template: Full Name, Email, Phone, Position of Interest, Education, Experience, HR Notes. (Candidate ID berurutan, Status Registered, serta akun pendaftar dibuat otomatis oleh sistem.)
             </p>
             <button
               type="button"
@@ -853,6 +1247,107 @@ export function RecruitmentPage() {
           </div>
         </form>
       </SlideDrawer>
+
+      {previewState.open && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={closePreview}>
+          <div
+            className="w-full max-w-3xl bg-light-surface-container-lowest border border-light-outline-variant rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-5 py-3.5 border-b border-light-outline-variant flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-xs font-semibold text-light-cyan uppercase">Preview Dokumen CV</div>
+                <div className="text-sm font-semibold text-light-on-surface truncate">
+                  {previewState.title} · {previewState.filename}
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={closePreview}
+                className="w-8 h-8 rounded border border-light-outline-variant inline-flex items-center justify-center hover:bg-light-surface-container-low"
+              >
+                <span className="material-symbols-outlined text-[18px]">close</span>
+              </button>
+            </div>
+
+            <div className="p-4 flex-1 overflow-auto bg-light-surface-container-low/50">
+              {previewState.loading && (
+                <div className="py-16 text-center text-sm text-light-on-surface-variant">Memuat dokumen CV...</div>
+              )}
+              {!previewState.loading && previewState.error && (
+                <div className="py-12 text-center text-sm text-light-error">{previewState.error}</div>
+              )}
+              {!previewState.loading && !previewState.error && previewState.url && previewState.isPdf && (
+                <iframe
+                  title="Preview Dokumen CV"
+                  src={previewState.url}
+                  className="w-full h-[65vh] rounded border border-light-outline-variant bg-white"
+                />
+              )}
+              {!previewState.loading && !previewState.error && previewState.url && !previewState.isPdf && (
+                <div className="py-12 text-center space-y-3">
+                  <span className="material-symbols-outlined text-[40px] text-light-secondary">description</span>
+                  <div className="text-sm font-semibold text-light-on-surface">{previewState.filename}</div>
+                  <p className="text-xs text-light-on-surface-variant">
+                    Format DOC/DOCX tidak dapat dirender langsung di browser. Silakan unduh untuk membuka di Microsoft Word.
+                  </p>
+                  <a
+                    href={previewState.url}
+                    download={previewState.filename}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold"
+                  >
+                    <span className="material-symbols-outlined text-[16px]">download</span>
+                    Unduh {previewState.filename}
+                  </a>
+                </div>
+              )}
+            </div>
+
+            <div className="px-5 py-3 border-t border-light-outline-variant bg-white flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-2">
+                {previewState.candidateId && canManage && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => triggerRowCvPicker(previewState.candidateId!)}
+                      className="px-3 py-1.5 rounded border border-light-outline-variant text-xs font-semibold hover:bg-light-surface-container-low"
+                    >
+                      Replace CV
+                    </button>
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => handleDeleteCandidateCv(previewState.candidateId!)}
+                      className="px-3 py-1.5 rounded border border-light-error/40 text-light-error text-xs font-semibold hover:bg-light-error-container"
+                    >
+                      Delete CV
+                    </button>
+                  </>
+                )}
+              </div>
+              <div className="flex gap-2">
+                {previewState.candidateId && (
+                  <button
+                    type="button"
+                    onClick={() => downloadAuthenticatedFile(`/candidates/${previewState.candidateId}/cv`, previewState.filename)}
+                    className="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold"
+                  >
+                    Unduh
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={closePreview}
+                  className="px-3 py-1.5 rounded border border-light-outline-variant text-xs font-semibold"
+                >
+                  Tutup
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
