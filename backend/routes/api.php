@@ -31,6 +31,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/positions', [OrganizationController::class, 'positions'])->middleware('permission:hr.organization.view');
         Route::post('/positions', [OrganizationController::class, 'storePosition'])->middleware('permission:hr.organization.manage');
         Route::get('/requisitions', [OrganizationController::class, 'requisitions'])->middleware('permission:hr.recruitment.view');
+        Route::post('/requisitions', [OrganizationController::class, 'storeRequisition'])->middleware('permission:hr.recruitment.manage');
         Route::get('/candidates', [CandidateController::class, 'index'])->middleware('permission:hr.recruitment.view');
         Route::post('/candidates', [CandidateController::class, 'store'])->middleware('permission:hr.recruitment.manage');
         Route::patch('/candidates/{id}', [CandidateController::class, 'update'])->whereNumber('id')->middleware('permission:hr.recruitment.manage');

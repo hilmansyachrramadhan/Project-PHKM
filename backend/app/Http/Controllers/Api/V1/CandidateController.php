@@ -3,8 +3,15 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
+use App\Models\Branch;
 use App\Models\Candidate;
+use App\Models\Department;
+use App\Models\Employee;
+use App\Models\EmployeeAssignment;
+use App\Models\Position;
+use App\Models\Requisition;
 use App\Models\Tenant;
+use App\Models\User;
 use App\Services\AuditLogger;
 use App\Services\DataScopeService;
 use App\Services\TenantContext;
@@ -45,9 +52,13 @@ class CandidateController extends Controller
         $canSeeRegistrar = $this->canViewRegistrarAudit();
 
         $query = Candidate::query()
-            ->with('tenant:id,code,name')
+            ->with([
+                'tenant:id,code,name',
+                'requisition:id,position_title,branch_id,department_id,headcount_needed,status',
+                'hiredEmployee:id,employee_number,full_name',
+            ])
             ->select([
-                'id', 'tenant_id', 'candidate_code', 'full_name', 'email',
+                'id', 'tenant_id', 'requisition_id', 'hired_employee_id', 'candidate_code', 'full_name', 'email',
                 'phone', 'position_of_interest', 'education', 'experience',
                 'source', 'cv_filename', 'cv_mime', 'hr_notes',
                 'registered_by', 'registered_at', 'status', 'created_at',
@@ -92,6 +103,7 @@ class CandidateController extends Controller
     {
         $tenantId = (int) $this->tenantContext->id();
         $data = $request->validate([
+            'requisition_id' => ['nullable', 'integer', Rule::exists('requisitions', 'id')->where('tenant_id', $tenantId)],
             'full_name' => ['required', 'string', 'max:180'],
             'email' => ['required', 'email', 'max:180'],
             'phone' => ['nullable', 'string', 'max:64'],
@@ -102,6 +114,16 @@ class CandidateController extends Controller
             'cv_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
             'hr_notes' => ['nullable', 'string', 'max:2000'],
         ]);
+
+        $req = !empty($data['requisition_id']) ? Requisition::where('tenant_id', $tenantId)->find($data['requisition_id']) : null;
+        $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $req?->position_title;
+        if (!$req && $positionTitle !== null) {
+            $req = Requisition::where('tenant_id', $tenantId)
+                ->whereRaw('LOWER(position_title) = ?', [strtolower($positionTitle)])
+                ->where('status', '!=', 'closed')
+                ->orderBy('id')
+                ->first();
+        }
 
         $cvFilename = null;
         $cvMime = null;
@@ -120,11 +142,12 @@ class CandidateController extends Controller
 
         $candidate = Candidate::create([
             'tenant_id' => $tenantId,
+            'requisition_id' => $req?->id,
             'candidate_code' => $this->generateCandidateCode($tenantId),
             'full_name' => trim($data['full_name']),
             'email' => trim($data['email']),
             'phone' => $this->nullableTrim($data['phone'] ?? null),
-            'position_of_interest' => $this->nullableTrim($data['position_of_interest'] ?? null),
+            'position_of_interest' => $positionTitle,
             'education' => trim($data['education']),
             'experience' => $this->nullableTrim($data['experience'] ?? null),
             'source' => $this->nullableTrim($data['source'] ?? null),
@@ -137,14 +160,22 @@ class CandidateController extends Controller
             'status' => 'Register',
         ]);
 
+        if ($req) {
+            $this->syncRequisitionMetrics($req->id);
+        }
+
         $this->audit->log($tenantId, $request->user()->id, 'candidate.created', 'candidate', $candidate->id, null, [
             'candidate_code' => $candidate->candidate_code,
             'full_name' => $candidate->full_name,
+            'requisition_id' => $candidate->requisition_id,
             'status' => $candidate->status,
         ]);
 
         return ApiResponse::success(
-            $this->maskRegistrarIfNeeded($candidate->load('tenant:id,code,name'), $this->canViewRegistrarAudit()),
+            $this->maskRegistrarIfNeeded(
+                $candidate->load(['tenant:id,code,name', 'requisition:id,position_title,branch_id,department_id,headcount_needed,status', 'hiredEmployee:id,employee_number,full_name']),
+                $this->canViewRegistrarAudit()
+            ),
             [],
             201
         );
@@ -162,6 +193,7 @@ class CandidateController extends Controller
         }
 
         $data = $request->validate([
+            'requisition_id' => ['nullable', 'integer', Rule::exists('requisitions', 'id')->where('tenant_id', $candidate->tenant_id)],
             'full_name' => ['required', 'string', 'max:180'],
             'email' => ['required', 'email', 'max:180'],
             'phone' => ['nullable', 'string', 'max:64'],
@@ -173,27 +205,51 @@ class CandidateController extends Controller
             'status' => ['required', Rule::in(array_merge(self::RECRUITMENT_STAGES, self::LEGACY_STATUSES))],
         ]);
 
-        $before = $candidate->only(['full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'status']);
-        $candidate->update([
-            'full_name' => trim($data['full_name']),
-            'email' => trim($data['email']),
-            'phone' => $this->nullableTrim($data['phone'] ?? null),
-            'position_of_interest' => $this->nullableTrim($data['position_of_interest'] ?? null),
-            'education' => trim($data['education']),
-            'experience' => $this->nullableTrim($data['experience'] ?? null),
-            'source' => $this->nullableTrim($data['source'] ?? null),
-            'hr_notes' => $this->nullableTrim($data['hr_notes'] ?? null),
-            'status' => $data['status'],
-        ]);
+        $prevReqId = $candidate->requisition_id;
+        $newReq = array_key_exists('requisition_id', $data) && !empty($data['requisition_id'])
+            ? Requisition::where('tenant_id', $candidate->tenant_id)->find($data['requisition_id'])
+            : null;
+        $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $newReq?->position_title;
+
+        $before = $candidate->only(['requisition_id', 'full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'status']);
+        DB::transaction(function () use ($candidate, $data, $newReq, $positionTitle, $request) {
+            $candidate->update([
+                'requisition_id' => array_key_exists('requisition_id', $data) ? $newReq?->id : $candidate->requisition_id,
+                'full_name' => trim($data['full_name']),
+                'email' => trim($data['email']),
+                'phone' => $this->nullableTrim($data['phone'] ?? null),
+                'position_of_interest' => $positionTitle,
+                'education' => trim($data['education']),
+                'experience' => $this->nullableTrim($data['experience'] ?? null),
+                'source' => $this->nullableTrim($data['source'] ?? null),
+                'hr_notes' => $this->nullableTrim($data['hr_notes'] ?? null),
+                'status' => $data['status'],
+            ]);
+
+            if ($data['status'] === 'Hired') {
+                $this->hireCandidateAsEmployee($candidate, $request->user());
+            }
+        });
+
+        if ($prevReqId && $prevReqId !== $candidate->requisition_id) {
+            $this->syncRequisitionMetrics($prevReqId);
+        }
+        if ($candidate->requisition_id) {
+            $this->syncRequisitionMetrics($candidate->requisition_id);
+        }
 
         $this->audit->log($candidate->tenant_id, $request->user()->id, 'candidate.updated', 'candidate', $candidate->id, $before, [
             'candidate_code' => $candidate->candidate_code,
             'full_name' => $candidate->full_name,
             'status' => $candidate->status,
+            'hired_employee_id' => $candidate->hired_employee_id,
         ]);
 
         return ApiResponse::success(
-            $this->maskRegistrarIfNeeded($candidate->load('tenant:id,code,name'), $this->canViewRegistrarAudit())
+            $this->maskRegistrarIfNeeded(
+                $candidate->fresh()->load(['tenant:id,code,name', 'requisition:id,position_title,branch_id,department_id,headcount_needed,status', 'hiredEmployee:id,employee_number,full_name']),
+                $this->canViewRegistrarAudit()
+            )
         );
     }
 
@@ -238,15 +294,29 @@ class CandidateController extends Controller
         if (array_key_exists('hr_notes', $data) && trim((string) $data['hr_notes']) !== '') {
             $updates['hr_notes'] = trim((string) $data['hr_notes']);
         }
-        $candidate->update($updates);
+
+        DB::transaction(function () use ($candidate, $updates, $targetStatus, $request) {
+            $candidate->update($updates);
+            if ($targetStatus === 'Hired') {
+                $this->hireCandidateAsEmployee($candidate, $request->user());
+            }
+        });
+
+        if ($candidate->requisition_id) {
+            $this->syncRequisitionMetrics($candidate->requisition_id);
+        }
 
         $this->audit->log($candidate->tenant_id, $request->user()->id, 'candidate.stage_updated', 'candidate', $candidate->id, $before, [
             'candidate_code' => $candidate->candidate_code,
             'status' => $candidate->status,
+            'hired_employee_id' => $candidate->hired_employee_id,
         ]);
 
         return ApiResponse::success(
-            $this->maskRegistrarIfNeeded($candidate->load('tenant:id,code,name'), $this->canViewRegistrarAudit())
+            $this->maskRegistrarIfNeeded(
+                $candidate->fresh()->load(['tenant:id,code,name', 'requisition:id,position_title,branch_id,department_id,headcount_needed,status', 'hiredEmployee:id,employee_number,full_name']),
+                $this->canViewRegistrarAudit()
+            )
         );
     }
 
@@ -391,6 +461,12 @@ class CandidateController extends Controller
         $tenantId = (int) $this->tenantContext->id();
         $registrarName = $request->user()->name;
         [$prefix, $nextSeq] = $this->nextSequenceState($tenantId);
+        $openReqsByTitle = Requisition::where('tenant_id', $tenantId)
+            ->where('status', '!=', 'closed')
+            ->orderBy('id')
+            ->get()
+            ->keyBy(fn (Requisition $r) => strtolower(trim($r->position_title)));
+        $touchedReqIds = [];
         $toInsert = [];
         $errors = [];
 
@@ -412,14 +488,21 @@ class CandidateController extends Controller
             }
             $nextSeq++;
 
+            $posTitle = $this->pickField($raw, $headerMap, 'position_of_interest');
+            $matchedReq = $posTitle ? $openReqsByTitle->get(strtolower($posTitle)) : null;
+            if ($matchedReq) {
+                $touchedReqIds[$matchedReq->id] = true;
+            }
+
             $now = now();
             $toInsert[] = [
                 'tenant_id' => $tenantId,
+                'requisition_id' => $matchedReq?->id,
                 'candidate_code' => $code,
                 'full_name' => $fullName,
                 'email' => $email,
                 'phone' => $this->pickField($raw, $headerMap, 'phone'),
-                'position_of_interest' => $this->pickField($raw, $headerMap, 'position_of_interest'),
+                'position_of_interest' => $posTitle,
                 'education' => $this->pickField($raw, $headerMap, 'education') ?? '-',
                 'experience' => $this->pickField($raw, $headerMap, 'experience'),
                 'source' => null,
@@ -443,6 +526,10 @@ class CandidateController extends Controller
                     DB::table('candidates')->insert($chunk);
                 }
             });
+
+            foreach (array_keys($touchedReqIds) as $reqId) {
+                $this->syncRequisitionMetrics((int) $reqId);
+            }
 
             $this->audit->log($tenantId, $request->user()->id, 'candidate.imported', 'candidate', 0, null, [
                 'imported_count' => count($toInsert),
@@ -609,6 +696,141 @@ class CandidateController extends Controller
         }
 
         return $this->nullableTrim($row[$headerMap[$field]] ?? null);
+    }
+
+    /** Converts an approved (Hired) candidate into an Employee record idempotently and links hired_employee_id. */
+    private function hireCandidateAsEmployee(Candidate $candidate, User $actor): ?Employee
+    {
+        if ($candidate->hired_employee_id) {
+            $existing = Employee::find($candidate->hired_employee_id);
+            if ($existing) {
+                return $existing;
+            }
+        }
+
+        $tenantId = (int) $candidate->tenant_id;
+        $byEmail = Employee::where('tenant_id', $tenantId)
+            ->whereRaw('LOWER(email) = ?', [strtolower($candidate->email)])
+            ->first();
+        if ($byEmail) {
+            $candidate->update(['hired_employee_id' => $byEmail->id]);
+
+            return $byEmail;
+        }
+
+        $req = $candidate->requisition_id
+            ? Requisition::with('position')->find($candidate->requisition_id)
+            : null;
+        if (!$req && !empty($candidate->position_of_interest)) {
+            $req = Requisition::with('position')
+                ->where('tenant_id', $tenantId)
+                ->whereRaw('LOWER(position_title) = ?', [strtolower($candidate->position_of_interest)])
+                ->orderBy('id')
+                ->first();
+            if ($req) {
+                $candidate->requisition_id = $req->id;
+            }
+        }
+
+        $branchId = $req?->branch_id
+            ?? Branch::where('tenant_id', $tenantId)->orderBy('id')->value('id');
+        $deptId = $req?->department_id
+            ?? Department::where('tenant_id', $tenantId)->where('branch_id', $branchId)->orderBy('id')->value('id')
+            ?? Department::where('tenant_id', $tenantId)->orderBy('id')->value('id');
+
+        if (!$branchId || !$deptId) {
+            return null;
+        }
+
+        $position = $req?->position;
+        if (!$position && !empty($candidate->position_of_interest)) {
+            $position = Position::where('tenant_id', $tenantId)
+                ->whereRaw('LOWER(title) = ?', [strtolower($candidate->position_of_interest)])
+                ->first();
+        }
+
+        $empNumber = $this->generateEmployeeNumber($tenantId);
+        $baseSalary = $position ? (float) $position->base_salary_min : 6500000;
+
+        $employee = Employee::create([
+            'tenant_id' => $tenantId,
+            'branch_id' => $branchId,
+            'department_id' => $deptId,
+            'position_id' => $position?->id,
+            'employee_number' => $empNumber,
+            'full_name' => $candidate->full_name,
+            'email' => $candidate->email,
+            'phone' => $candidate->phone,
+            'employment_type' => 'permanent',
+            'work_pattern' => 'fixed',
+            'status' => 'active',
+            'joined_at' => now()->toDateString(),
+            'base_salary' => $baseSalary,
+        ]);
+
+        EmployeeAssignment::create([
+            'tenant_id' => $tenantId,
+            'employee_id' => $employee->id,
+            'branch_id' => $branchId,
+            'department_id' => $deptId,
+            'position_id' => $position?->id,
+            'effective_date' => $employee->joined_at,
+            'reason' => "Auto-rekrutmen dari kandidat {$candidate->candidate_code}",
+            'changed_by_user_id' => $actor->id,
+        ]);
+
+        $candidate->update(['hired_employee_id' => $employee->id]);
+
+        $this->audit->log($tenantId, $actor->id, 'employee.auto_created_from_candidate', 'employee', $employee->id, null, [
+            'candidate_id' => $candidate->id,
+            'candidate_code' => $candidate->candidate_code,
+            'employee_number' => $employee->employee_number,
+        ]);
+
+        return $employee;
+    }
+
+    /** Generates sequential {TENANT_CODE}-EMP-XXXX employee number per tenant. */
+    private function generateEmployeeNumber(int $tenantId): string
+    {
+        $prefix = strtoupper((string) (Tenant::whereKey($tenantId)->value('code') ?? 'EMP'));
+        $next = Employee::where('tenant_id', $tenantId)->count() + 1;
+        do {
+            $num = $prefix.'-EMP-'.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+            $next++;
+        } while (Employee::where('tenant_id', $tenantId)->where('employee_number', $num)->exists());
+
+        return $num;
+    }
+
+    /** Recomputes real applicant & hired counts and auto-closes fulfilled requisitions. */
+    private function syncRequisitionMetrics(int $requisitionId): void
+    {
+        $req = Requisition::find($requisitionId);
+        if (!$req) {
+            return;
+        }
+
+        $totalApplicants = Candidate::where('requisition_id', $req->id)->count();
+        $hiredCount = Candidate::where('requisition_id', $req->id)->where('status', 'Hired')->count();
+
+        $stage = $req->stage;
+        $status = $req->status;
+        if ($hiredCount >= (int) $req->headcount_needed) {
+            $stage = 'fulfilled';
+            $status = 'closed';
+        } elseif ($totalApplicants > 0 && in_array($stage, ['open', 'screening'], true)) {
+            $stage = 'in_progress';
+            if ($status === 'closed') {
+                $status = 'open';
+            }
+        }
+
+        $req->update([
+            'candidates_count' => $totalApplicants,
+            'stage' => $stage,
+            'status' => $status,
+        ]);
     }
 
     private function nullableTrim(?string $value): ?string

@@ -185,6 +185,10 @@ interface CandidateItem {
   id: number;
   tenant_id: number;
   tenant?: { id: number; code: string; name: string };
+  requisition_id?: number | null;
+  hired_employee_id?: number | null;
+  requisition?: { id: number; position_title: string; status: string; stage: string } | null;
+  hired_employee?: { id: number; employee_number: string; full_name: string } | null;
   candidate_code: string;
   full_name: string;
   email: string;
@@ -271,6 +275,9 @@ export function RecruitmentPage() {
 
   const [activeTab, setActiveTab] = useState<'candidates' | 'requisitions'>('candidates');
   const [requisitions, setRequisitions] = useState<any[]>([]);
+  const [branches, setBranches] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<any[]>([]);
+  const [positions, setPositions] = useState<any[]>([]);
   const [candidates, setCandidates] = useState<CandidateItem[]>([]);
   const [meta, setMeta] = useState<{
     page: number;
@@ -293,6 +300,7 @@ export function RecruitmentPage() {
   const [loading, setLoading] = useState(false);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [reqDrawerOpen, setReqDrawerOpen] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState<CandidateItem | null>(null);
   const [processCandidate, setProcessCandidate] = useState<CandidateItem | null>(null);
   const [processNotes, setProcessNotes] = useState('');
@@ -300,6 +308,7 @@ export function RecruitmentPage() {
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
+    requisition_id: '',
     full_name: '',
     email: '',
     phone: '',
@@ -309,6 +318,14 @@ export function RecruitmentPage() {
     source: '',
     hr_notes: '',
     status: 'Register',
+  });
+  const [reqForm, setReqForm] = useState({
+    branch_id: '',
+    department_id: '',
+    position_id: '',
+    position_title: '',
+    headcount_needed: '1',
+    reason: '',
   });
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [excelFile, setExcelFile] = useState<File | null>(null);
@@ -338,12 +355,30 @@ export function RecruitmentPage() {
     error: null,
   });
 
+  const loadRequisitions = async () => {
+    try {
+      const r = await apiRequest<any[]>('/requisitions');
+      setRequisitions(r.data);
+    } catch {
+      // Abaikan jika endpoint belum tersedia
+    }
+  };
+
   useEffect(() => {
     setPage(1);
   }, [scopeKey]);
 
   useEffect(() => {
-    apiRequest<any[]>('/requisitions').then((r) => setRequisitions(r.data)).catch(() => {});
+    loadRequisitions();
+    apiRequest<{ branches: any[]; departments: any[] }>('/organization/units')
+      .then((r) => {
+        setBranches(r.data.branches || []);
+        setDepartments(r.data.departments || []);
+      })
+      .catch(() => {});
+    apiRequest<any[]>('/positions')
+      .then((r) => setPositions(r.data || []))
+      .catch(() => {});
   }, [scopeKey]);
 
   useEffect(() => {
@@ -441,6 +476,7 @@ export function RecruitmentPage() {
   const openCreateDrawer = () => {
     setEditingCandidate(null);
     setForm({
+      requisition_id: '',
       full_name: '',
       email: '',
       phone: '',
@@ -458,6 +494,7 @@ export function RecruitmentPage() {
   const openEditDrawer = (c: CandidateItem) => {
     setEditingCandidate(c);
     setForm({
+      requisition_id: c.requisition_id ? String(c.requisition_id) : '',
       full_name: c.full_name || '',
       email: c.email || '',
       phone: c.phone || '',
@@ -472,6 +509,46 @@ export function RecruitmentPage() {
     setDrawerOpen(true);
   };
 
+  const openRequisitionDrawer = () => {
+    const defaultBranch = branches[0]?.id ? String(branches[0].id) : '';
+    const defaultDept = departments.find((d) => String(d.branch_id) === defaultBranch)?.id ?? departments[0]?.id ?? '';
+    const defaultPos = positions[0];
+    setReqForm({
+      branch_id: defaultBranch,
+      department_id: defaultDept ? String(defaultDept) : '',
+      position_id: defaultPos?.id ? String(defaultPos.id) : '',
+      position_title: defaultPos?.title || '',
+      headcount_needed: '1',
+      reason: '',
+    });
+    setReqDrawerOpen(true);
+  };
+
+  const handleCreateRequisition = async (e: FormEvent) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const res = await apiRequest<any>('/requisitions', {
+        method: 'POST',
+        body: JSON.stringify({
+          branch_id: Number(reqForm.branch_id),
+          department_id: Number(reqForm.department_id),
+          position_id: reqForm.position_id ? Number(reqForm.position_id) : null,
+          position_title: reqForm.position_title.trim(),
+          headcount_needed: Number(reqForm.headcount_needed || 1),
+          reason: reqForm.reason.trim() || null,
+        }),
+      });
+      setReqDrawerOpen(false);
+      showToast(`Requisition "${res.data.position_title}" (${res.data.headcount_needed} kebutuhan) berhasil dibuka.`, 'success');
+      await loadRequisitions();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal membuka requisition posisi.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
@@ -480,6 +557,7 @@ export function RecruitmentPage() {
         const res = await apiRequest<CandidateItem>(`/candidates/${editingCandidate.id}`, {
           method: 'PATCH',
           body: JSON.stringify({
+            requisition_id: form.requisition_id ? Number(form.requisition_id) : null,
             full_name: form.full_name.trim(),
             email: form.email.trim(),
             phone: form.phone.trim() || null,
@@ -496,11 +574,12 @@ export function RecruitmentPage() {
         }
         setDrawerOpen(false);
         showToast(`Data ${res.data.full_name} (${res.data.candidate_code}) berhasil diperbarui.`, 'success');
-        await loadCandidates(page);
+        await Promise.all([loadCandidates(page), loadRequisitions()]);
       } else {
         let createdCandidate: CandidateItem;
         if (cvFile && cvFile.size <= DIRECT_CV_LIMIT) {
           const body = new FormData();
+          if (form.requisition_id) body.append('requisition_id', form.requisition_id);
           body.append('full_name', form.full_name.trim());
           body.append('email', form.email.trim());
           if (form.phone.trim()) body.append('phone', form.phone.trim());
@@ -516,6 +595,7 @@ export function RecruitmentPage() {
           const res = await apiRequest<CandidateItem>('/candidates', {
             method: 'POST',
             body: JSON.stringify({
+              requisition_id: form.requisition_id ? Number(form.requisition_id) : null,
               full_name: form.full_name.trim(),
               email: form.email.trim(),
               phone: form.phone.trim() || null,
@@ -534,7 +614,7 @@ export function RecruitmentPage() {
         setDrawerOpen(false);
         showToast(`Talenta ${createdCandidate.full_name} (${createdCandidate.candidate_code}) berhasil didaftarkan.`, 'success');
         setPage(1);
-        await loadCandidates(1);
+        await Promise.all([loadCandidates(1), loadRequisitions()]);
       }
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal menyimpan data kandidat.', 'error');
@@ -559,8 +639,15 @@ export function RecruitmentPage() {
         body: JSON.stringify(payload),
       });
       setProcessCandidate((prev) => (prev?.id === candidate.id ? res.data : prev));
-      showToast(`${res.data.full_name} (${res.data.candidate_code}) berlanjut ke tahap ${res.data.status}.`, 'success');
-      await loadCandidates(page);
+      if (res.data.status === 'Hired' && res.data.hired_employee?.employee_number) {
+        showToast(
+          `${res.data.full_name} disetujui (Hired) & otomatis menjadi karyawan ${res.data.hired_employee.employee_number}.`,
+          'success',
+        );
+      } else {
+        showToast(`${res.data.full_name} (${res.data.candidate_code}) berlanjut ke tahap ${res.data.status}.`, 'success');
+      }
+      await Promise.all([loadCandidates(page), loadRequisitions()]);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal memproses tahapan kandidat.', 'error');
     } finally {
@@ -606,7 +693,7 @@ export function RecruitmentPage() {
         'success',
       );
       setPage(1);
-      await loadCandidates(1);
+      await Promise.all([loadCandidates(1), loadRequisitions()]);
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Gagal mengimpor file Excel.', 'error');
     } finally {
@@ -637,6 +724,14 @@ export function RecruitmentPage() {
   };
 
   const colCount = 6 + (meta.can_view_registrar ? 1 : 0) + (allTenantsMode ? 1 : 0) + (canManage ? 1 : 0);
+  const openRequisitions = requisitions.filter((r) => r.status === 'open');
+  const remainingTotal = requisitions.reduce(
+    (s, r) => s + Number(r.remaining_needed ?? Math.max(0, Number(r.headcount_needed || 0) - Number(r.hired_count || 0))),
+    0,
+  );
+  const filteredDepartments = reqForm.branch_id
+    ? departments.filter((d) => !d.branch_id || String(d.branch_id) === reqForm.branch_id)
+    : departments;
 
   return (
     <div>
@@ -645,41 +740,56 @@ export function RecruitmentPage() {
         subtitle="Pendataan kandidat talenta, unggah & pratinjau CV, impor/ekspor Excel terstandar, dan requisition tenaga kerja."
         actions={
           <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={handleDownloadTemplate}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[16px]">description</span>
-              Template Excel
-            </button>
-            <button
-              type="button"
-              onClick={handleExportExcel}
-              className="px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
-            >
-              <span className="material-symbols-outlined text-[16px]">download</span>
-              Export Excel (Text)
-            </button>
-            {canManage && (
+            {activeTab === 'candidates' ? (
               <>
                 <button
                   type="button"
-                  onClick={() => { setImportSummary(null); setExcelFile(null); setImportOpen(true); }}
-                  className="px-3 py-2 rounded-lg border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
+                  onClick={handleDownloadTemplate}
+                  className="px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[16px]">upload_file</span>
-                  Import Excel
+                  <span className="material-symbols-outlined text-[16px]">description</span>
+                  Template Excel
                 </button>
                 <button
                   type="button"
-                  onClick={openCreateDrawer}
+                  onClick={handleExportExcel}
+                  className="px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
+                >
+                  <span className="material-symbols-outlined text-[16px]">download</span>
+                  Export Excel (Text)
+                </button>
+                {canManage && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => { setImportSummary(null); setExcelFile(null); setImportOpen(true); }}
+                      className="px-3 py-2 rounded-lg border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">upload_file</span>
+                      Import Excel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={openCreateDrawer}
+                      className="px-3 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold hover:opacity-95 inline-flex items-center gap-1.5"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">person_add</span>
+                      Tambah Talenta
+                    </button>
+                  </>
+                )}
+              </>
+            ) : (
+              canManage && (
+                <button
+                  type="button"
+                  onClick={openRequisitionDrawer}
                   className="px-3 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold hover:opacity-95 inline-flex items-center gap-1.5"
                 >
-                  <span className="material-symbols-outlined text-[16px]">person_add</span>
-                  Tambah Talenta
+                  <span className="material-symbols-outlined text-[16px]">post_add</span>
+                  Buat Requisition
                 </button>
-              </>
+              )
             )}
           </div>
         }
@@ -688,8 +798,8 @@ export function RecruitmentPage() {
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
         <KpiCard label="Total Talenta" value={meta.total} tone="success" />
         <KpiCard label="Ditampilkan" value={candidates.length} />
-        <KpiCard label="Requisition Aktif" value={requisitions.length} />
-        <KpiCard label="Total Kebutuhan" value={requisitions.reduce((s, i) => s + Number(i.headcount_needed || 0), 0)} tone="cyan" />
+        <KpiCard label="Requisition Terbuka" value={openRequisitions.length} />
+        <KpiCard label="Sisa Kebutuhan SDM" value={remainingTotal} tone="cyan" />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -823,7 +933,14 @@ export function RecruitmentPage() {
                     {allTenantsMode && (
                       <td className="px-4 py-3 text-xs font-mono">{c.tenant?.code || `#${c.tenant_id}`}</td>
                     )}
-                    <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
+                    <td className="px-4 py-3">
+                      <StatusBadge status={c.status} />
+                      {c.hired_employee?.employee_number && (
+                        <div className="mt-1 text-[11px] font-mono text-light-success font-semibold">
+                          EMP: {c.hired_employee.employee_number}
+                        </div>
+                      )}
+                    </td>
                     {canManage && (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
@@ -878,18 +995,45 @@ export function RecruitmentPage() {
         <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
-              <tr><th className="px-4 py-3">Posisi</th><th className="px-4 py-3">Cabang</th><th className="px-4 py-3">Kebutuhan</th><th className="px-4 py-3">Kandidat</th><th className="px-4 py-3">Tahap</th></tr>
+              <tr>
+                <th className="px-4 py-3">Posisi</th>
+                <th className="px-4 py-3">Cabang & Departemen</th>
+                <th className="px-4 py-3">Kebutuhan</th>
+                <th className="px-4 py-3">Pelamar</th>
+                <th className="px-4 py-3">Terisi / Sisa</th>
+                <th className="px-4 py-3">Tahap</th>
+              </tr>
             </thead>
             <tbody className="divide-y divide-light-outline-variant">
-              {requisitions.map((r) => (
-                <tr key={r.id}>
-                  <td className="px-4 py-3 font-medium">{r.position_title}</td>
-                  <td className="px-4 py-3 text-xs">{r.branch?.name} · {r.department?.name}</td>
-                  <td className="px-4 py-3 tabular-nums">{r.headcount_needed}</td>
-                  <td className="px-4 py-3 tabular-nums">{r.candidates_count}</td>
-                  <td className="px-4 py-3"><StatusBadge status={r.stage} /></td>
+              {requisitions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-light-on-surface-variant text-sm">
+                    Belum ada requisition posisi terbuka. Klik <span className="font-semibold text-light-primary">Buat Requisition</span> untuk membuka kebutuhan posisi baru.
+                  </td>
                 </tr>
-              ))}
+              ) : (
+                requisitions.map((r) => {
+                  const applicants = r.applicants_count ?? r.candidates_count ?? 0;
+                  const hired = r.hired_count ?? 0;
+                  const remaining = r.remaining_needed ?? Math.max(0, Number(r.headcount_needed || 0) - Number(hired));
+                  return (
+                    <tr key={r.id} className="hover:bg-light-surface-container-low/50">
+                      <td className="px-4 py-3">
+                        <div className="font-medium text-light-on-surface">{r.position_title}</div>
+                        {r.reason && <div className="text-xs text-light-on-surface-variant">{r.reason}</div>}
+                      </td>
+                      <td className="px-4 py-3 text-xs">{r.branch?.name || '-'} · {r.department?.name || '-'}</td>
+                      <td className="px-4 py-3 tabular-nums font-medium">{r.headcount_needed}</td>
+                      <td className="px-4 py-3 tabular-nums">{applicants}</td>
+                      <td className="px-4 py-3 tabular-nums text-xs">
+                        <span className="font-semibold text-light-success">{hired} Hired</span>
+                        <span className="text-light-on-surface-variant"> · Sisa {remaining}</span>
+                      </td>
+                      <td className="px-4 py-3"><StatusBadge status={r.stage} /></td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -945,6 +1089,30 @@ export function RecruitmentPage() {
               />
             </div>
           </div>
+          <div>
+            <label className="block text-xs font-semibold mb-1">Requisition Posisi Terbuka (Opsional)</label>
+            <select
+              value={form.requisition_id}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                const selected = requisitions.find((r) => String(r.id) === nextId);
+                setForm((f) => ({
+                  ...f,
+                  requisition_id: nextId,
+                  position_of_interest: selected ? selected.position_title : f.position_of_interest,
+                }));
+              }}
+              className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
+            >
+              <option value="">-- Tidak ditautkan / Isi manual posisi --</option>
+              {openRequisitions.map((r) => (
+                <option key={r.id} value={String(r.id)}>
+                  {r.position_title} ({r.branch?.name || '-'} · Sisa {r.remaining_needed ?? r.headcount_needed})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <div>
             <label className="block text-xs font-semibold mb-1">Position of Interest</label>
             <input
@@ -1263,7 +1431,7 @@ export function RecruitmentPage() {
                         onClick={() => handleAdvanceStage(processCandidate, 'Hired', processNotes)}
                         className="px-3.5 py-2 rounded bg-light-success text-white text-xs font-semibold disabled:opacity-50"
                       >
-                        Terima (Hired)
+                        Setujui & Jadikan Karyawan (Hired)
                       </button>
                       <button
                         type="button"
@@ -1301,6 +1469,131 @@ export function RecruitmentPage() {
             )}
           </div>
         )}
+      </SlideDrawer>
+
+      <SlideDrawer
+        open={reqDrawerOpen}
+        onClose={() => setReqDrawerOpen(false)}
+        title="Buat Requisition Posisi"
+      >
+        <form onSubmit={handleCreateRequisition} className="space-y-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Cabang *</label>
+              <select
+                required
+                value={reqForm.branch_id}
+                onChange={(e) => {
+                  const bId = e.target.value;
+                  const firstDept = departments.find((d) => !d.branch_id || String(d.branch_id) === bId)?.id ?? '';
+                  setReqForm((f) => ({ ...f, branch_id: bId, department_id: firstDept ? String(firstDept) : f.department_id }));
+                }}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
+              >
+                <option value="">-- Pilih Cabang --</option>
+                {branches.map((b) => (
+                  <option key={b.id} value={String(b.id)}>
+                    {b.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Departemen *</label>
+              <select
+                required
+                value={reqForm.department_id}
+                onChange={(e) => setReqForm((f) => ({ ...f, department_id: e.target.value }))}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
+              >
+                <option value="">-- Pilih Departemen --</option>
+                {filteredDepartments.map((d) => (
+                  <option key={d.id} value={String(d.id)}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold mb-1">Referensi Jabatan</label>
+              <select
+                value={reqForm.position_id}
+                onChange={(e) => {
+                  const pId = e.target.value;
+                  const selected = positions.find((p) => String(p.id) === pId);
+                  setReqForm((f) => ({
+                    ...f,
+                    position_id: pId,
+                    position_title: selected ? selected.title : f.position_title,
+                  }));
+                }}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
+              >
+                <option value="">-- Posisi Custom --</option>
+                {positions.map((p) => (
+                  <option key={p.id} value={String(p.id)}>
+                    {p.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-semibold mb-1">Judul Posisi *</label>
+              <input
+                type="text"
+                required
+                value={reqForm.position_title}
+                onChange={(e) => setReqForm((f) => ({ ...f, position_title: e.target.value }))}
+                placeholder="Contoh: Store Supervisor"
+                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Kebutuhan Headcount *</label>
+            <input
+              type="number"
+              min={1}
+              max={500}
+              required
+              value={reqForm.headcount_needed}
+              onChange={(e) => setReqForm((f) => ({ ...f, headcount_needed: e.target.value }))}
+              className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
+            />
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1">Alasan Pembukaan Posisi (Opsional)</label>
+            <textarea
+              rows={2}
+              value={reqForm.reason}
+              onChange={(e) => setReqForm((f) => ({ ...f, reason: e.target.value }))}
+              placeholder="Contoh: Penggantian staf resign atau ekspansi shift"
+              className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
+            />
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setReqDrawerOpen(false)}
+              className="px-4 py-2 rounded border border-light-outline-variant text-xs font-semibold"
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold disabled:opacity-50"
+            >
+              {submitting ? 'Menyimpan...' : 'Simpan Requisition'}
+            </button>
+          </div>
+        </form>
       </SlideDrawer>
     </div>
   );

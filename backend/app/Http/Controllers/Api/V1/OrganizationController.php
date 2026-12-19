@@ -110,10 +110,75 @@ class OrganizationController extends Controller
 
     public function requisitions(Request $request)
     {
-        $query = Requisition::query()->with(['branch:id,name', 'department:id,name']);
+        $query = Requisition::query()
+            ->with(['tenant:id,code,name', 'branch:id,name', 'department:id,name', 'position:id,title,code,base_salary_min'])
+            ->withCount([
+                'candidates as applicants_count',
+                'candidates as hired_count' => fn ($q) => $q->where('status', 'Hired'),
+            ]);
         $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', 'department_id', null);
 
-        return ApiResponse::success($query->orderBy('id')->get());
+        $rows = $query->orderByRaw("CASE WHEN status = 'closed' THEN 1 ELSE 0 END")
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (Requisition $r) {
+                $r->applicants_count = (int) ($r->applicants_count ?? 0);
+                $r->candidates_count = $r->applicants_count;
+                $r->hired_count = (int) ($r->hired_count ?? 0);
+                $r->remaining_needed = max(0, (int) $r->headcount_needed - $r->hired_count);
+
+                return $r;
+            });
+
+        return ApiResponse::success($rows);
+    }
+
+    /** Creates a branch/department workforce requisition tied optionally to a master position. */
+    public function storeRequisition(Request $request)
+    {
+        $tenantId = (int) $this->tenantContext->id();
+        $user = $request->user();
+
+        $data = $request->validate([
+            'branch_id' => ['required', 'integer', Rule::exists('branches', 'id')->where('tenant_id', $tenantId)],
+            'department_id' => ['required', 'integer', Rule::exists('departments', 'id')->where('tenant_id', $tenantId)],
+            'position_id' => ['nullable', 'integer', Rule::exists('positions', 'id')->where('tenant_id', $tenantId)],
+            'position_title' => ['required_without:position_id', 'nullable', 'string', 'max:180'],
+            'headcount_needed' => ['required', 'integer', 'min:1', 'max:500'],
+            'reason' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        if (!$this->scope->canAccessRecord($user, $tenantId, $tenantId, (int) $data['branch_id'], (int) $data['department_id'])) {
+            return ApiResponse::error('FORBIDDEN', 'Anda tidak memiliki scope akses untuk cabang atau departemen tersebut.', 403);
+        }
+
+        $title = trim((string) ($data['position_title'] ?? ''));
+        if (!empty($data['position_id']) && $title === '') {
+            $pos = Position::where('tenant_id', $tenantId)->find($data['position_id']);
+            $title = $pos ? $pos->title : 'Posisi Baru';
+        }
+
+        $req = Requisition::create([
+            'tenant_id' => $tenantId,
+            'branch_id' => (int) $data['branch_id'],
+            'department_id' => (int) $data['department_id'],
+            'position_id' => !empty($data['position_id']) ? (int) $data['position_id'] : null,
+            'position_title' => $title,
+            'headcount_needed' => (int) $data['headcount_needed'],
+            'candidates_count' => 0,
+            'stage' => 'open',
+            'status' => 'open',
+            'reason' => isset($data['reason']) && trim((string) $data['reason']) !== '' ? trim((string) $data['reason']) : null,
+        ]);
+
+        $this->audit->log($tenantId, $user->id, 'requisition.created', 'requisition', $req->id, null, $req->toArray());
+
+        $req->load(['tenant:id,code,name', 'branch:id,name', 'department:id,name', 'position:id,title,code,base_salary_min']);
+        $req->applicants_count = 0;
+        $req->hired_count = 0;
+        $req->remaining_needed = (int) $req->headcount_needed;
+
+        return ApiResponse::success($req, [], 201);
     }
 
     public function trainings()

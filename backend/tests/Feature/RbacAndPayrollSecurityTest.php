@@ -963,4 +963,94 @@ class RbacAndPayrollSecurityTest extends TestCase
 
         $this->assertDatabaseHas('employees', ['employee_number' => 'EMP-XLSX-901']);
     }
+
+    public function test_opsi_a_requisition_quota_and_auto_employee_on_approval(): void
+    {
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $branch = \App\Models\Branch::where('tenant_id', 1)->firstOrFail();
+        $dept = \App\Models\Department::where('tenant_id', 1)->firstOrFail();
+        $position = \App\Models\Position::where('tenant_id', 1)->firstOrFail();
+
+        $reqRes = $this->postJson('/api/v1/requisitions', [
+            'branch_id' => $branch->id,
+            'department_id' => $dept->id,
+            'position_id' => $position->id,
+            'position_title' => $position->title,
+            'headcount_needed' => 1,
+            'reason' => 'Ekspansi shift Q4',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.status', 'open')
+            ->assertJsonPath('data.stage', 'open');
+
+        $reqId = (int) $reqRes->json('data.id');
+
+        $candRes = $this->postJson('/api/v1/candidates', [
+            'requisition_id' => $reqId,
+            'full_name' => 'Raka Wijaya',
+            'email' => 'raka.wijaya@example.test',
+            'phone' => '081299988877',
+            'education' => 'S1 Teknik',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.requisition_id', $reqId)
+            ->assertJsonPath('data.position_of_interest', $position->title);
+
+        $candId = (int) $candRes->json('data.id');
+
+        $this->getJson('/api/v1/requisitions')
+            ->assertStatus(200)
+            ->assertJsonFragment([
+                'id' => $reqId,
+                'applicants_count' => 1,
+                'hired_count' => 0,
+                'remaining_needed' => 1,
+                'stage' => 'in_progress',
+            ]);
+
+        foreach (['HR Interview', 'Technical Test', 'User Interview', 'Approval'] as $nextStage) {
+            $this->postJson("/api/v1/candidates/{$candId}/advance", ['status' => $nextStage])
+                ->assertStatus(200)
+                ->assertJsonPath('data.status', $nextStage);
+        }
+
+        $hiredRes = $this->postJson("/api/v1/candidates/{$candId}/advance", ['status' => 'Hired'])
+            ->assertStatus(200)
+            ->assertJsonPath('data.status', 'Hired');
+
+        $empId = (int) $hiredRes->json('data.hired_employee_id');
+        $this->assertGreaterThan(0, $empId);
+        $this->assertDatabaseHas('employees', [
+            'id' => $empId,
+            'tenant_id' => 1,
+            'branch_id' => $branch->id,
+            'department_id' => $dept->id,
+            'position_id' => $position->id,
+            'email' => 'raka.wijaya@example.test',
+            'status' => 'active',
+        ]);
+        $this->assertDatabaseHas('employee_assignments', [
+            'employee_id' => $empId,
+            'branch_id' => $branch->id,
+            'department_id' => $dept->id,
+            'position_id' => $position->id,
+        ]);
+
+        // Idempotency: calling Hired update again must not create a duplicate employee
+        $this->patchJson("/api/v1/candidates/{$candId}", [
+            'full_name' => 'Raka Wijaya',
+            'email' => 'raka.wijaya@example.test',
+            'education' => 'S1 Teknik',
+            'status' => 'Hired',
+        ])->assertStatus(200)
+            ->assertJsonPath('data.hired_employee_id', $empId);
+        $this->assertSame(1, \App\Models\Employee::where('email', 'raka.wijaya@example.test')->count());
+
+        $this->assertDatabaseHas('requisitions', [
+            'id' => $reqId,
+            'status' => 'closed',
+            'stage' => 'fulfilled',
+            'candidates_count' => 1,
+        ]);
+    }
 }

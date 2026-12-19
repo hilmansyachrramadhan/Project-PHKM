@@ -51,9 +51,9 @@ export function KpiCard({
 export function StatusBadge({ status }: { status: string }) {
   const normalized = status.toLowerCase();
   let cls = 'bg-light-surface-container text-light-on-surface';
-  if (['active', 'approved', 'paid', 'sent', 'connected', 'committed', 'published', 'present', 'rendah', 'positif', 'optimal', 'sehat', 'normal', 'hired'].includes(normalized)) {
+  if (['active', 'approved', 'paid', 'sent', 'connected', 'committed', 'published', 'present', 'rendah', 'positif', 'optimal', 'sehat', 'normal', 'hired', 'fulfilled'].includes(normalized)) {
     cls = 'bg-light-success-container text-light-success';
-  } else if (['submitted', 'under_review', 'prepared', 'calculated', 'validated', 'warning', 'late', 'draft', 'sedang', 'waspada', 'perlu perhatian', 'perlu intervensi', 'pantau', 'pantauan', 'hr interview', 'technical test', 'user interview', 'approval'].includes(normalized)) {
+  } else if (['submitted', 'under_review', 'prepared', 'calculated', 'validated', 'warning', 'late', 'draft', 'sedang', 'waspada', 'perlu perhatian', 'perlu intervensi', 'pantau', 'pantauan', 'hr interview', 'technical test', 'user interview', 'approval', 'in_progress'].includes(normalized)) {
     cls = 'bg-light-warning-container text-light-warning';
   } else if (['rejected', 'inactive', 'error', 'disconnected', 'absent', 'kritis', 'tinggi'].includes(normalized)) {
     cls = 'bg-light-error-container text-light-error';
