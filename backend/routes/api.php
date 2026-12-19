@@ -34,6 +34,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/candidates', [CandidateController::class, 'index'])->middleware('permission:hr.recruitment.view');
         Route::post('/candidates', [CandidateController::class, 'store'])->middleware('permission:hr.recruitment.manage');
         Route::patch('/candidates/{id}', [CandidateController::class, 'update'])->whereNumber('id')->middleware('permission:hr.recruitment.manage');
+        Route::post('/candidates/{id}/advance', [CandidateController::class, 'advanceStage'])->whereNumber('id')->middleware('permission:hr.recruitment.manage');
         Route::get('/candidates/template', [CandidateController::class, 'template'])->middleware('permission:hr.recruitment.view');
         Route::post('/candidates/import', [CandidateController::class, 'import'])->middleware('permission:hr.recruitment.manage');
         Route::get('/candidates/export', [CandidateController::class, 'export'])->middleware('permission:hr.recruitment.view');

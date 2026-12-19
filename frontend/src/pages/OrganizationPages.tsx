@@ -206,6 +206,30 @@ const MAX_CV_BYTES = 5 * 1024 * 1024;
 const DIRECT_CV_LIMIT = 3 * 1024 * 1024;
 const CHUNK_RAW_BYTES = 2_400_000; // Multiple of 3 bytes so base64 chunks concatenate cleanly under Vercel 4.5 MB limit.
 
+const RECRUITMENT_STAGES = [
+  { key: 'Register', label: '1. Register', desc: 'HR mendaftarkan kandidat dan mengunggah CV.' },
+  { key: 'HR Interview', label: '2. HR Interview', desc: 'HR melakukan wawancara awal untuk mengevaluasi latar belakang dan kesesuaian kandidat.' },
+  { key: 'Technical Test', label: '3. Technical Test', desc: 'Kandidat menjalani tes sesuai posisi dan kompetensi yang dibutuhkan.' },
+  { key: 'User Interview', label: '4. User Interview', desc: 'Kandidat diwawancarai oleh user atau calon atasan dari departemen terkait.' },
+  { key: 'Approval', label: '5. Approval', desc: 'HR atau hiring manager memberikan keputusan akhir.' },
+  { key: 'Hired / Rejected', label: '6. Hired / Rejected', desc: 'Kandidat diterima atau tidak dilanjutkan.' },
+] as const;
+
+function normalizeStage(status: string): string {
+  if (status === 'Registered' || status === 'Active') return 'Register';
+  if (status === 'interview') return 'HR Interview';
+  return status;
+}
+
+function getNextStage(status: string): string | null {
+  const cur = normalizeStage(status);
+  if (cur === 'Register') return 'HR Interview';
+  if (cur === 'HR Interview') return 'Technical Test';
+  if (cur === 'Technical Test') return 'User Interview';
+  if (cur === 'User Interview') return 'Approval';
+  return null;
+}
+
 function formatFileSize(bytes: number): string {
   if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
   return `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -290,6 +314,8 @@ export function RecruitmentPage() {
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState<CandidateItem | null>(null);
+  const [processCandidate, setProcessCandidate] = useState<CandidateItem | null>(null);
+  const [processNotes, setProcessNotes] = useState('');
   const [importOpen, setImportOpen] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -302,7 +328,7 @@ export function RecruitmentPage() {
     experience: '',
     source: '',
     hr_notes: '',
-    status: 'Registered',
+    status: 'Register',
   });
   const [cvFile, setCvFile] = useState<File | null>(null);
   const [excelFile, setExcelFile] = useState<File | null>(null);
@@ -333,8 +359,6 @@ export function RecruitmentPage() {
   });
 
   const formCvInputRef = useRef<HTMLInputElement | null>(null);
-  const rowCvInputRef = useRef<HTMLInputElement | null>(null);
-  const rowCvTargetIdRef = useRef<number | null>(null);
 
   useEffect(() => {
     setPage(1);
@@ -389,7 +413,7 @@ export function RecruitmentPage() {
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     setPreviewState({
       open: true,
-      candidateId: editingCandidate?.id ?? null,
+      candidateId: null,
       title: form.full_name || 'Pratinjau CV Baru',
       filename: file.name,
       url,
@@ -459,7 +483,7 @@ export function RecruitmentPage() {
       experience: '',
       source: '',
       hr_notes: '',
-      status: 'Registered',
+      status: 'Register',
     });
     setCvFile(null);
     setDrawerOpen(true);
@@ -522,7 +546,6 @@ export function RecruitmentPage() {
           if (form.source.trim()) body.append('source', form.source.trim());
           body.append('cv_file', cvFile);
           if (form.hr_notes.trim()) body.append('hr_notes', form.hr_notes.trim());
-          body.append('status', form.status);
           const res = await apiRequest<CandidateItem>('/candidates', { method: 'POST', body });
           createdCandidate = res.data;
         } else {
@@ -537,7 +560,6 @@ export function RecruitmentPage() {
               experience: form.experience.trim() || null,
               source: form.source.trim() || null,
               hr_notes: form.hr_notes.trim() || null,
-              status: form.status,
             }),
           });
           createdCandidate = res.data;
@@ -560,42 +582,31 @@ export function RecruitmentPage() {
     }
   };
 
-  const triggerRowCvPicker = (candidateId: number) => {
-    rowCvTargetIdRef.current = candidateId;
-    if (rowCvInputRef.current) {
-      rowCvInputRef.current.value = '';
-      rowCvInputRef.current.click();
-    }
+  const openProcessDrawer = (c: CandidateItem) => {
+    setFeedback(null);
+    setProcessCandidate(c);
+    setProcessNotes(c.hr_notes || '');
   };
 
-  const handleRowCvSelected = async (file: File | null) => {
-    const targetId = rowCvTargetIdRef.current;
-    rowCvTargetIdRef.current = null;
-    if (!file || !targetId) return;
-
-    const err = validateCvFile(file);
-    if (err) {
-      setFeedback({ tone: 'error', text: err });
-      return;
-    }
-
+  const handleAdvanceStage = async (candidate: CandidateItem, targetStatus?: string, notes?: string) => {
     setSubmitting(true);
     setFeedback(null);
     try {
-      await uploadCandidateCvFile(targetId, file);
-      setFeedback({ tone: 'success', text: `CV "${file.name}" berhasil diunggah.` });
-      if (editingCandidate?.id === targetId) {
-        setEditingCandidate((prev) => (prev ? { ...prev, cv_filename: file.name, has_cv_file: true } : prev));
-      }
-      if (previewState.open && previewState.candidateId === targetId) {
-        const refreshed = candidates.find((c) => c.id === targetId);
-        if (refreshed) {
-          await openCandidateCvPreview({ ...refreshed, cv_filename: file.name, has_cv_file: true });
-        }
-      }
+      const payload: Record<string, string> = {};
+      if (targetStatus) payload.status = targetStatus;
+      if (notes && notes.trim()) payload.hr_notes = notes.trim();
+      const res = await apiRequest<CandidateItem>(`/candidates/${candidate.id}/advance`, {
+        method: 'POST',
+        body: JSON.stringify(payload),
+      });
+      setProcessCandidate((prev) => (prev?.id === candidate.id ? res.data : prev));
+      setFeedback({
+        tone: 'success',
+        text: `${res.data.full_name} (${res.data.candidate_code}) berlanjut ke tahap ${res.data.status}.`,
+      });
       await loadCandidates(page);
-    } catch (e) {
-      setFeedback({ tone: 'error', text: e instanceof Error ? e.message : 'Gagal mengunggah CV.' });
+    } catch (err) {
+      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal memproses tahapan kandidat.' });
     } finally {
       setSubmitting(false);
     }
@@ -609,9 +620,6 @@ export function RecruitmentPage() {
       setFeedback({ tone: 'success', text: 'Dokumen CV berhasil dihapus.' });
       if (editingCandidate?.id === candidateId) {
         setEditingCandidate((prev) => (prev ? { ...prev, cv_filename: null, has_cv_file: false } : prev));
-      }
-      if (previewState.open && previewState.candidateId === candidateId) {
-        closePreview();
       }
       await loadCandidates(page);
     } catch (e) {
@@ -678,13 +686,6 @@ export function RecruitmentPage() {
 
   return (
     <div>
-      <input
-        ref={rowCvInputRef}
-        type="file"
-        accept=".pdf,.doc,.docx"
-        className="hidden"
-        onChange={(e) => handleRowCvSelected(e.target.files?.[0] || null)}
-      />
       <PageHeader
         title="Rekrutmen & Talenta"
         subtitle="Pendataan kandidat talenta, unggah & pratinjau CV, impor/ekspor Excel terstandar, dan requisition tenaga kerja."
@@ -744,7 +745,7 @@ export function RecruitmentPage() {
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
         <KpiCard label="Total Talenta" value={meta.total} tone="success" />
-        <KpiCard label="Ditampilkan" value={candidates.length} hint={`Maks. ${meta.per_page} per halaman`} />
+        <KpiCard label="Ditampilkan" value={candidates.length} />
         <KpiCard label="Requisition Aktif" value={requisitions.length} />
         <KpiCard label="Total Kebutuhan" value={requisitions.reduce((s, i) => s + Number(i.headcount_needed || 0), 0)} tone="cyan" />
       </div>
@@ -790,8 +791,14 @@ export function RecruitmentPage() {
               className="px-3 py-1.5 rounded-lg border border-light-outline-variant bg-white text-xs"
             >
               <option value="">Semua Status</option>
-              <option value="Registered">Registered</option>
-              <option value="Active">Active</option>
+              <option value="Register">Register</option>
+              <option value="HR Interview">HR Interview</option>
+              <option value="Technical Test">Technical Test</option>
+              <option value="User Interview">User Interview</option>
+              <option value="Approval">Approval</option>
+              <option value="Hired">Hired</option>
+              <option value="Rejected">Rejected</option>
+              <option value="Registered">Registered (Legacy)</option>
               <option value="interview">interview (Legacy)</option>
             </select>
           </div>
@@ -848,50 +855,19 @@ export function RecruitmentPage() {
                     </td>
                     <td className="px-4 py-3 text-xs">
                       {c.has_cv_file ? (
-                        <div className="space-y-1.5">
+                        <div className="space-y-1">
                           <div className="font-medium text-light-on-surface truncate max-w-[160px]" title={c.cv_filename || ''}>
                             {c.cv_filename || 'cv-kandidat.pdf'}
                           </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => openCandidateCvPreview(c)}
-                              className="px-2 py-0.5 rounded border border-light-secondary text-light-secondary font-semibold hover:bg-light-surface-container-low"
-                            >
-                              Preview
-                            </button>
-                            {canManage && (
-                              <>
-                                <button
-                                  type="button"
-                                  disabled={submitting}
-                                  onClick={() => triggerRowCvPicker(c.id)}
-                                  className="px-2 py-0.5 rounded border border-light-outline-variant text-light-on-surface font-semibold hover:bg-light-surface-container-low"
-                                >
-                                  Replace
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={submitting}
-                                  onClick={() => handleDeleteCandidateCv(c.id)}
-                                  className="px-2 py-0.5 rounded border border-light-error/40 text-light-error font-semibold hover:bg-light-error-container"
-                                >
-                                  Delete
-                                </button>
-                              </>
-                            )}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openCandidateCvPreview(c)}
+                            className="px-2.5 py-0.5 rounded border border-light-secondary text-light-secondary font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1"
+                          >
+                            <span className="material-symbols-outlined text-[13px]">visibility</span>
+                            Preview
+                          </button>
                         </div>
-                      ) : canManage ? (
-                        <button
-                          type="button"
-                          disabled={submitting}
-                          onClick={() => triggerRowCvPicker(c.id)}
-                          className="px-2.5 py-1 rounded border border-dashed border-light-outline-variant text-light-on-surface-variant hover:border-light-primary hover:text-light-primary font-semibold inline-flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">upload_file</span>
-                          Upload CV
-                        </button>
                       ) : (
                         <span className="text-light-on-surface-variant">-</span>
                       )}
@@ -908,14 +884,52 @@ export function RecruitmentPage() {
                     <td className="px-4 py-3"><StatusBadge status={c.status} /></td>
                     {canManage && (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => openEditDrawer(c)}
-                          className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1"
-                        >
-                          <span className="material-symbols-outlined text-[14px]">edit</span>
-                          Edit
-                        </button>
+                        <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                          {normalizeStage(c.status) === 'Approval' ? (
+                            <>
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => handleAdvanceStage(c, 'Hired')}
+                                className="px-2.5 py-1 rounded bg-light-success text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                              >
+                                Hired
+                              </button>
+                              <button
+                                type="button"
+                                disabled={submitting}
+                                onClick={() => handleAdvanceStage(c, 'Rejected')}
+                                className="px-2.5 py-1 rounded bg-light-error text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50"
+                              >
+                                Rejected
+                              </button>
+                            </>
+                          ) : getNextStage(c.status) ? (
+                            <button
+                              type="button"
+                              disabled={submitting}
+                              onClick={() => handleAdvanceStage(c, getNextStage(c.status)!)}
+                              className="px-2.5 py-1 rounded bg-light-primary text-white text-xs font-semibold hover:opacity-90 disabled:opacity-50 inline-flex items-center gap-1"
+                            >
+                              Lanjut: {getNextStage(c.status)}
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            onClick={() => openProcessDrawer(c)}
+                            className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+                          >
+                            Alur
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => openEditDrawer(c)}
+                            className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1"
+                          >
+                            <span className="material-symbols-outlined text-[14px]">edit</span>
+                            Edit
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -926,7 +940,7 @@ export function RecruitmentPage() {
 
           <div className="px-4 py-3 border-t border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="text-light-on-surface-variant">
-              Halaman {meta.page} dari {meta.last_page} · Total {meta.total} kandidat (maks. {meta.per_page} per halaman)
+              Halaman {meta.page} dari {meta.last_page} · Total {meta.total} kandidat
             </span>
             <div className="flex items-center gap-2">
               <button
@@ -1170,18 +1184,27 @@ export function RecruitmentPage() {
               className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm"
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold mb-1">Status *</label>
-            <select
-              value={form.status}
-              onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
-              className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
-            >
-              <option value="Registered">Registered</option>
-              <option value="Active">Active</option>
-              {editingCandidate?.status === 'interview' && <option value="interview">interview</option>}
-            </select>
-          </div>
+          {editingCandidate && (
+            <div>
+              <label className="block text-xs font-semibold mb-1">Status Tahapan *</label>
+              <select
+                value={form.status}
+                onChange={(e) => setForm((f) => ({ ...f, status: e.target.value }))}
+                className="w-full px-3 py-2 rounded border border-light-outline-variant text-sm bg-white"
+              >
+                <option value="Register">Register</option>
+                <option value="HR Interview">HR Interview</option>
+                <option value="Technical Test">Technical Test</option>
+                <option value="User Interview">User Interview</option>
+                <option value="Approval">Approval</option>
+                <option value="Hired">Hired</option>
+                <option value="Rejected">Rejected</option>
+                {['Registered', 'Active', 'interview'].includes(editingCandidate.status) && (
+                  <option value={editingCandidate.status}>{editingCandidate.status} (Legacy)</option>
+                )}
+              </select>
+            </div>
+          )}
           <div className="pt-2 flex justify-end gap-2">
             <button type="button" onClick={() => setDrawerOpen(false)} className="px-4 py-2 rounded border border-light-outline-variant text-xs font-semibold">
               Batal
@@ -1203,7 +1226,7 @@ export function RecruitmentPage() {
           <div className="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant text-xs space-y-2">
             <div className="font-semibold text-light-on-surface">Gunakan Template Resmi agar Kolom 100% Sesuai:</div>
             <p className="text-light-on-surface-variant">
-              Urutan kolom template: Full Name, Email, Phone, Position of Interest, Education, Experience, HR Notes. (Candidate ID berurutan, Status Registered, serta akun pendaftar dibuat otomatis oleh sistem.)
+              Urutan kolom template: Full Name, Email, Phone, Position of Interest, Education, Experience, HR Notes. (Candidate ID berurutan, Status Register, serta akun pendaftar dibuat otomatis oleh sistem.)
             </p>
             <button
               type="button"
@@ -1303,51 +1326,132 @@ export function RecruitmentPage() {
               )}
             </div>
 
-            <div className="px-5 py-3 border-t border-light-outline-variant bg-white flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap gap-2">
-                {previewState.candidateId && canManage && (
-                  <>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => triggerRowCvPicker(previewState.candidateId!)}
-                      className="px-3 py-1.5 rounded border border-light-outline-variant text-xs font-semibold hover:bg-light-surface-container-low"
-                    >
-                      Replace CV
-                    </button>
-                    <button
-                      type="button"
-                      disabled={submitting}
-                      onClick={() => handleDeleteCandidateCv(previewState.candidateId!)}
-                      className="px-3 py-1.5 rounded border border-light-error/40 text-light-error text-xs font-semibold hover:bg-light-error-container"
-                    >
-                      Delete CV
-                    </button>
-                  </>
-                )}
-              </div>
-              <div className="flex gap-2">
-                {previewState.candidateId && (
-                  <button
-                    type="button"
-                    onClick={() => downloadAuthenticatedFile(`/candidates/${previewState.candidateId}/cv`, previewState.filename)}
-                    className="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold"
-                  >
-                    Unduh
-                  </button>
-                )}
+            <div className="px-5 py-3 border-t border-light-outline-variant bg-white flex flex-wrap items-center justify-end gap-2">
+              {previewState.candidateId && (
                 <button
                   type="button"
-                  onClick={closePreview}
-                  className="px-3 py-1.5 rounded border border-light-outline-variant text-xs font-semibold"
+                  onClick={() => downloadAuthenticatedFile(`/candidates/${previewState.candidateId}/cv`, previewState.filename)}
+                  className="px-3 py-1.5 rounded bg-light-primary text-white text-xs font-semibold"
                 >
-                  Tutup
+                  Unduh
                 </button>
-              </div>
+              )}
+              <button
+                type="button"
+                onClick={closePreview}
+                className="px-3 py-1.5 rounded border border-light-outline-variant text-xs font-semibold"
+              >
+                Tutup
+              </button>
             </div>
           </div>
         </div>
       )}
+
+      <SlideDrawer
+        open={Boolean(processCandidate)}
+        title={processCandidate ? `Alur Rekrutmen · ${processCandidate.full_name}` : 'Alur Rekrutmen'}
+        subtitle={processCandidate ? `${processCandidate.candidate_code} · Tahap: ${processCandidate.status}` : undefined}
+        onClose={() => setProcessCandidate(null)}
+      >
+        {processCandidate && (
+          <div className="space-y-4 text-sm">
+            <div className="space-y-2.5">
+              {RECRUITMENT_STAGES.map((stage, idx) => {
+                const currentNorm = normalizeStage(processCandidate.status);
+                const isDecision = stage.key === 'Hired / Rejected';
+                const currentIdx = ['Hired', 'Rejected'].includes(currentNorm)
+                  ? 5
+                  : RECRUITMENT_STAGES.findIndex((s) => s.key === currentNorm);
+                const isCompleted = idx < currentIdx || (isDecision && ['Hired', 'Rejected'].includes(currentNorm));
+                const isCurrent = idx === currentIdx && !['Hired', 'Rejected'].includes(currentNorm);
+
+                return (
+                  <div
+                    key={stage.key}
+                    className={`p-3 rounded-lg border text-xs ${
+                      isCurrent
+                        ? 'border-light-primary bg-light-surface-container-low'
+                        : isCompleted
+                          ? 'border-light-success/40 bg-light-success-container/30'
+                          : 'border-light-outline-variant bg-white'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-light-on-surface">{stage.label}</span>
+                      {isCurrent && <StatusBadge status={processCandidate.status} />}
+                      {isCompleted && !isCurrent && (
+                        <span className="text-[11px] font-semibold text-light-success">
+                          {isDecision ? processCandidate.status : 'Selesai'}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-light-on-surface-variant mt-1">{stage.desc}</p>
+                  </div>
+                );
+              })}
+            </div>
+
+            {!['Hired', 'Rejected'].includes(normalizeStage(processCandidate.status)) && (
+              <div className="space-y-3 pt-2 border-t border-light-outline-variant">
+                <div>
+                  <label className="block text-xs font-semibold mb-1">Catatan Tahapan (Opsional)</label>
+                  <textarea
+                    rows={2}
+                    value={processNotes}
+                    onChange={(e) => setProcessNotes(e.target.value)}
+                    placeholder="Tambahkan hasil evaluasi tahap ini"
+                    className="w-full px-3 py-2 rounded border border-light-outline-variant text-xs"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {normalizeStage(processCandidate.status) === 'Approval' ? (
+                    <>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleAdvanceStage(processCandidate, 'Hired', processNotes)}
+                        className="px-3.5 py-2 rounded bg-light-success text-white text-xs font-semibold disabled:opacity-50"
+                      >
+                        Terima (Hired)
+                      </button>
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleAdvanceStage(processCandidate, 'Rejected', processNotes)}
+                        className="px-3.5 py-2 rounded bg-light-error text-white text-xs font-semibold disabled:opacity-50"
+                      >
+                        Tolak (Rejected)
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      {getNextStage(processCandidate.status) && (
+                        <button
+                          type="button"
+                          disabled={submitting}
+                          onClick={() => handleAdvanceStage(processCandidate, getNextStage(processCandidate.status)!, processNotes)}
+                          className="px-3.5 py-2 rounded bg-light-primary text-white text-xs font-semibold disabled:opacity-50"
+                        >
+                          Lanjut ke {getNextStage(processCandidate.status)}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting}
+                        onClick={() => handleAdvanceStage(processCandidate, 'Rejected', processNotes)}
+                        className="px-3.5 py-2 rounded border border-light-error/50 text-light-error text-xs font-semibold hover:bg-light-error-container disabled:opacity-50"
+                      >
+                        Tolak (Rejected)
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+      </SlideDrawer>
     </div>
   );
 }

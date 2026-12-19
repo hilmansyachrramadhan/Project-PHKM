@@ -789,13 +789,13 @@ class RbacAndPayrollSecurityTest extends TestCase
             'experience' => '4 tahun ritel',
             'cv_file' => $cvUpload,
             'hr_notes' => 'Siap interview teknis',
-            'status' => 'Registered',
         ])->assertStatus(201);
 
         $createdCode = $created->json('data.candidate_code');
         $createdId = $created->json('data.id');
-        // Sequential Candidate ID matches tenant code pattern NUSANTARA-CND-01
+        // Sequential Candidate ID matches tenant code pattern NUSANTARA-CND-01 and defaults status to Register
         $this->assertSame('NUSANTARA-CND-01', $createdCode);
+        $this->assertSame('Register', $created->json('data.status'));
         $this->assertTrue((bool) $created->json('data.has_cv_file'));
         // HR role does not see registrar metadata in API responses
         $this->assertNull($created->json('data.registered_by'));
@@ -840,11 +840,22 @@ class RbacAndPayrollSecurityTest extends TestCase
             'education' => 'S1 Manajemen',
             'experience' => '5 tahun ritel',
             'hr_notes' => 'Lolos user interview',
-            'status' => 'Active',
+            'status' => 'Register',
         ])->assertStatus(200)
             ->assertJsonPath('data.candidate_code', 'NUSANTARA-CND-01')
             ->assertJsonPath('data.full_name', 'Budi Santoso Updated')
-            ->assertJsonPath('data.status', 'Active');
+            ->assertJsonPath('data.status', 'Register');
+
+        // Advance candidate through all 6 recruitment pipeline stages: Register -> HR Interview -> Technical Test -> User Interview -> Approval -> Hired
+        foreach (['HR Interview', 'Technical Test', 'User Interview', 'Approval', 'Hired'] as $expectedStage) {
+            $this->postJson("/api/v1/candidates/{$createdId}/advance", [
+                'hr_notes' => "Evaluasi tahap {$expectedStage}",
+            ])->assertStatus(200)
+                ->assertJsonPath('data.status', $expectedStage);
+        }
+        // Final decision (Hired/Rejected) cannot be advanced further
+        $this->postJson("/api/v1/candidates/{$createdId}/advance", ['status' => 'Rejected'])
+            ->assertStatus(422);
 
         // Download template .xlsx (7 columns only: no Candidate ID, CV, Source, Registered, Status)
         $tplResponse = $this->get('/api/v1/candidates/template')->assertStatus(200);
@@ -887,7 +898,7 @@ class RbacAndPayrollSecurityTest extends TestCase
         // Verify sequential codes NUSANTARA-CND-02 .. NUSANTARA-CND-13 were generated automatically
         $siti = Candidate::where('email', 'siti.aminah@example.com')->firstOrFail();
         $this->assertSame('NUSANTARA-CND-13', $siti->candidate_code);
-        $this->assertSame('Registered', $siti->status);
+        $this->assertSame('Register', $siti->status);
         $this->assertSame($hr->name, $siti->registered_by);
 
         // Pagination strictly max 10 rows per page; HR response hides registered_by/at

@@ -20,6 +20,18 @@ class CandidateController extends Controller
 {
     private const MAX_CV_BYTES = 5242880; // 5 MB
 
+    private const RECRUITMENT_STAGES = [
+        'Register',
+        'HR Interview',
+        'Technical Test',
+        'User Interview',
+        'Approval',
+        'Hired',
+        'Rejected',
+    ];
+
+    private const LEGACY_STATUSES = ['Registered', 'Active', 'interview'];
+
     public function __construct(
         private TenantContext $tenantContext,
         private DataScopeService $scope,
@@ -89,7 +101,6 @@ class CandidateController extends Controller
             'source' => ['nullable', 'string', 'max:120'],
             'cv_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
             'hr_notes' => ['nullable', 'string', 'max:2000'],
-            'status' => ['required', Rule::in(['Registered', 'Active'])],
         ]);
 
         $cvFilename = null;
@@ -123,7 +134,7 @@ class CandidateController extends Controller
             'hr_notes' => $this->nullableTrim($data['hr_notes'] ?? null),
             'registered_by' => $request->user()->name,
             'registered_at' => now(),
-            'status' => $data['status'],
+            'status' => 'Register',
         ]);
 
         $this->audit->log($tenantId, $request->user()->id, 'candidate.created', 'candidate', $candidate->id, null, [
@@ -159,7 +170,7 @@ class CandidateController extends Controller
             'experience' => ['nullable', 'string', 'max:500'],
             'source' => ['nullable', 'string', 'max:120'],
             'hr_notes' => ['nullable', 'string', 'max:2000'],
-            'status' => ['required', Rule::in(['Registered', 'Active', 'interview'])],
+            'status' => ['required', Rule::in(array_merge(self::RECRUITMENT_STAGES, self::LEGACY_STATUSES))],
         ]);
 
         $before = $candidate->only(['full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'status']);
@@ -178,6 +189,59 @@ class CandidateController extends Controller
         $this->audit->log($candidate->tenant_id, $request->user()->id, 'candidate.updated', 'candidate', $candidate->id, $before, [
             'candidate_code' => $candidate->candidate_code,
             'full_name' => $candidate->full_name,
+            'status' => $candidate->status,
+        ]);
+
+        return ApiResponse::success(
+            $this->maskRegistrarIfNeeded($candidate->load('tenant:id,code,name'), $this->canViewRegistrarAudit())
+        );
+    }
+
+    /** Advances a candidate along the 6-stage recruitment pipeline (Register -> HR Interview -> Technical Test -> User Interview -> Approval -> Hired/Rejected). */
+    public function advanceStage(Request $request, int $id)
+    {
+        $query = Candidate::query()->whereKey($id);
+        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
+        $candidate = $query->first();
+
+        if (!$candidate) {
+            return ApiResponse::error('CANDIDATE_NOT_FOUND', 'Data kandidat tidak ditemukan.', 404);
+        }
+
+        if (in_array($candidate->status, ['Hired', 'Rejected'], true)) {
+            return ApiResponse::error('FINAL_STAGE_LOCKED', "Kandidat sudah berstatus final ({$candidate->status}).", 422);
+        }
+
+        $data = $request->validate([
+            'status' => ['nullable', Rule::in(['HR Interview', 'Technical Test', 'User Interview', 'Approval', 'Hired', 'Rejected'])],
+            'hr_notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $normalizedCurrent = match ($candidate->status) {
+            'Registered', 'Active' => 'Register',
+            'interview' => 'HR Interview',
+            default => $candidate->status,
+        };
+
+        $nextMap = [
+            'Register' => 'HR Interview',
+            'HR Interview' => 'Technical Test',
+            'Technical Test' => 'User Interview',
+            'User Interview' => 'Approval',
+            'Approval' => 'Hired',
+        ];
+
+        $targetStatus = $data['status'] ?? ($nextMap[$normalizedCurrent] ?? 'HR Interview');
+        $before = ['status' => $candidate->status, 'hr_notes' => $candidate->hr_notes];
+
+        $updates = ['status' => $targetStatus];
+        if (array_key_exists('hr_notes', $data) && trim((string) $data['hr_notes']) !== '') {
+            $updates['hr_notes'] = trim((string) $data['hr_notes']);
+        }
+        $candidate->update($updates);
+
+        $this->audit->log($candidate->tenant_id, $request->user()->id, 'candidate.stage_updated', 'candidate', $candidate->id, $before, [
+            'candidate_code' => $candidate->candidate_code,
             'status' => $candidate->status,
         ]);
 
@@ -363,7 +427,7 @@ class CandidateController extends Controller
                 'hr_notes' => $this->pickField($raw, $headerMap, 'hr_notes'),
                 'registered_by' => $registrarName,
                 'registered_at' => $now,
-                'status' => 'Registered',
+                'status' => 'Register',
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
