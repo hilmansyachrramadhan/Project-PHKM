@@ -739,15 +739,24 @@ class IntelligenceController extends Controller
 
         $start = microtime(true);
         $qLower = strtolower($data['question']);
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $allowedBranchIds = $allTenants ? null : $this->scopedBranchIds($user, $tenantId);
+        $branchExpr = $allTenants ? "('[' || tenants.code || '] ' || branches.name)" : 'branches.name';
 
         if (str_contains($qLower, 'lembur') || str_contains($qLower, 'overtime') || str_contains($qLower, 'terlambat')) {
             $intent = 'overtime_by_branch';
             $template = 'semantic_branch_attendance_overtime_v1';
             $attQuery = AttendanceEvent::query()
-                ->select('branches.name as branch_name', DB::raw('SUM(overtime_minutes) as total_overtime_minutes'), DB::raw('COUNT(*) as event_count'))
                 ->join('branches', 'branches.id', '=', 'attendance_events.branch_id');
-            $this->scope->applyScope($attQuery, $user, $tenantId, 'attendance_events', 'branch_id', null, null);
-            $rows = $attQuery->groupBy('branches.name')->orderByDesc('total_overtime_minutes')->get();
+            if ($allTenants) {
+                $attQuery->join('tenants', 'tenants.id', '=', 'attendance_events.tenant_id');
+            }
+            $this->scope->applyReadContextScope($attQuery, $user, $this->tenantContext, 'attendance_events', 'branch_id', null, null);
+            $attQuery->selectRaw("{$branchExpr} as branch_name, SUM(attendance_events.overtime_minutes) as total_overtime_minutes, COUNT(*) as event_count");
+            $rows = ($allTenants ? $attQuery->groupBy('tenants.code', 'branches.name') : $attQuery->groupBy('branches.name'))
+                ->orderByDesc('total_overtime_minutes')
+                ->get();
             $summary = 'Ringkasan lembur terverifikasi per cabang dalam scope akses Anda.';
         } elseif (str_contains($qLower, 'gaji') || str_contains($qLower, 'payroll') || str_contains($qLower, 'biaya')) {
             if (!$this->rbac->hasPermission($user, $tenantId, 'finance.payroll.view')) {
@@ -755,40 +764,59 @@ class IntelligenceController extends Controller
             }
             $intent = 'payroll_cost_summary';
             $template = 'semantic_payroll_run_summary_v1';
-            $rows = PayrollRun::where('tenant_id', $tenantId)
-                ->orderByDesc('id')
-                ->limit(6)
-                ->get(['run_number', 'status', 'employee_count', 'total_gross', 'total_net']);
-            $summary = 'Ringkasan periode payroll terakhir pada tenant aktif.';
+            if ($allTenants) {
+                $rows = PayrollRun::query()
+                    ->join('tenants', 'tenants.id', '=', 'payroll_runs.tenant_id')
+                    ->whereIn('payroll_runs.tenant_id', $targetTenantIds)
+                    ->orderByDesc('payroll_runs.id')
+                    ->limit(25)
+                    ->get([
+                        'tenants.code as tenant_code',
+                        'payroll_runs.run_number',
+                        'payroll_runs.status',
+                        'payroll_runs.employee_count',
+                        'payroll_runs.total_gross',
+                        'payroll_runs.total_net',
+                    ]);
+            } else {
+                $rows = PayrollRun::where('tenant_id', $tenantId)
+                    ->orderByDesc('id')
+                    ->limit(6)
+                    ->get(['run_number', 'status', 'employee_count', 'total_gross', 'total_net']);
+            }
+            $summary = $allTenants
+                ? 'Ringkasan periode payroll terakhir pada konsolidasi seluruh PT aktif.'
+                : 'Ringkasan periode payroll terakhir pada tenant aktif.';
         } elseif (str_contains($qLower, 'jual') || str_contains($qLower, 'omzet') || str_contains($qLower, 'retail') || str_contains($qLower, 'transaksi')) {
             $intent = 'sales_by_branch';
             $template = 'semantic_branch_daily_sales_v1';
-            $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
             $salesQuery = DB::table('daily_sales')
                 ->join('branches', 'branches.id', '=', 'daily_sales.branch_id')
-                ->where('daily_sales.tenant_id', $tenantId);
+                ->whereIn('daily_sales.tenant_id', $targetTenantIds);
+            if ($allTenants) {
+                $salesQuery->join('tenants', 'tenants.id', '=', 'daily_sales.tenant_id');
+            }
             if ($allowedBranchIds !== null) {
                 $salesQuery->whereIn('daily_sales.branch_id', $allowedBranchIds ?: [-1]);
             }
-            $rows = $salesQuery
-                ->selectRaw('branches.name as branch_name, ROUND(CAST(SUM(daily_sales.total_sales) AS numeric), 0) as total_sales_idr, SUM(daily_sales.transaction_count) as total_transactions')
-                ->groupBy('branches.name')
+            $salesQuery->selectRaw("{$branchExpr} as branch_name, ROUND(CAST(SUM(daily_sales.total_sales) AS numeric), 0) as total_sales_idr, SUM(daily_sales.transaction_count) as total_transactions");
+            $rows = ($allTenants ? $salesQuery->groupBy('tenants.code', 'branches.name') : $salesQuery->groupBy('branches.name'))
                 ->orderByDesc('total_sales_idr')
                 ->get();
             $summary = 'Ringkasan penjualan dan volume transaksi terverifikasi per cabang dalam scope Anda.';
         } elseif (str_contains($qLower, 'kpi') || str_contains($qLower, 'kinerja') || str_contains($qLower, 'performa') || str_contains($qLower, 'peringkat')) {
             $intent = 'kpi_by_branch';
             $template = 'semantic_branch_kpi_ranking_v1';
-            $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
-            $branchQ = Branch::where('tenant_id', $tenantId)->withCount('employees');
+            $tenantCodes = $allTenants ? DB::table('tenants')->whereIn('id', $targetTenantIds)->pluck('code', 'id') : collect();
+            $branchQ = Branch::whereIn('tenant_id', $targetTenantIds)->withCount('employees');
             if ($allowedBranchIds !== null) {
                 $branchQ->whereIn('id', $allowedBranchIds ?: [-1]);
             }
             $rows = $branchQ->orderByDesc('kpi_score')
-                ->get(['code', 'name', 'city', 'region', 'kpi_score', 'employees_count'])
+                ->get(['tenant_id', 'code', 'name', 'city', 'region', 'kpi_score', 'employees_count'])
                 ->map(fn (Branch $b) => [
                     'kode' => $b->code,
-                    'cabang' => $b->name,
+                    'cabang' => $allTenants ? '['.($tenantCodes[$b->tenant_id] ?? "PT{$b->tenant_id}").'] '.$b->name : $b->name,
                     'wilayah' => "{$b->city} ({$b->region})",
                     'kpi_score' => $b->kpi_score,
                     'jumlah_karyawan' => $b->employees_count,
@@ -797,16 +825,17 @@ class IntelligenceController extends Controller
         } elseif (str_contains($qLower, 'cuti') || str_contains($qLower, 'izin')) {
             $intent = 'leave_by_branch';
             $template = 'semantic_branch_leave_summary_v1';
-            $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
             $leaveQ = DB::table('leave_requests')
                 ->join('branches', 'branches.id', '=', 'leave_requests.branch_id')
-                ->where('leave_requests.tenant_id', $tenantId);
+                ->whereIn('leave_requests.tenant_id', $targetTenantIds);
+            if ($allTenants) {
+                $leaveQ->join('tenants', 'tenants.id', '=', 'leave_requests.tenant_id');
+            }
             if ($allowedBranchIds !== null) {
                 $leaveQ->whereIn('leave_requests.branch_id', $allowedBranchIds ?: [-1]);
             }
-            $rows = $leaveQ
-                ->selectRaw("branches.name as branch_name, COUNT(*) as total_pengajuan, SUM(CASE WHEN leave_requests.status = 'approved' THEN leave_requests.days_count ELSE 0 END) as hari_disetujui")
-                ->groupBy('branches.name')
+            $leaveQ->selectRaw("{$branchExpr} as branch_name, COUNT(*) as total_pengajuan, SUM(CASE WHEN leave_requests.status = 'approved' THEN leave_requests.days_count ELSE 0 END) as hari_disetujui");
+            $rows = ($allTenants ? $leaveQ->groupBy('tenants.code', 'branches.name') : $leaveQ->groupBy('branches.name'))
                 ->orderByDesc('total_pengajuan')
                 ->get();
             $summary = 'Ringkasan pengajuan cuti & izin per cabang dalam scope Anda.';
@@ -814,24 +843,30 @@ class IntelligenceController extends Controller
             $intent = 'attendance_summary';
             $template = 'semantic_branch_attendance_status_v1';
             $attQ = AttendanceEvent::query()
-                ->join('branches', 'branches.id', '=', 'attendance_events.branch_id')
-                ->selectRaw("branches.name as branch_name, SUM(CASE WHEN attendance_events.status IN ('present','overtime') THEN 1 ELSE 0 END) as hadir, SUM(CASE WHEN attendance_events.status = 'late' THEN 1 ELSE 0 END) as terlambat, SUM(CASE WHEN attendance_events.status = 'absent' THEN 1 ELSE 0 END) as tanpa_keterangan");
-            $this->scope->applyScope($attQ, $user, $tenantId, 'attendance_events', 'branch_id', null, null);
-            $rows = $attQ->groupBy('branches.name')->orderByDesc('hadir')->get();
+                ->join('branches', 'branches.id', '=', 'attendance_events.branch_id');
+            if ($allTenants) {
+                $attQ->join('tenants', 'tenants.id', '=', 'attendance_events.tenant_id');
+            }
+            $attQ->selectRaw("{$branchExpr} as branch_name, SUM(CASE WHEN attendance_events.status IN ('present','overtime') THEN 1 ELSE 0 END) as hadir, SUM(CASE WHEN attendance_events.status = 'late' THEN 1 ELSE 0 END) as terlambat, SUM(CASE WHEN attendance_events.status = 'absent' THEN 1 ELSE 0 END) as tanpa_keterangan");
+            $this->scope->applyReadContextScope($attQ, $user, $this->tenantContext, 'attendance_events', 'branch_id', null, null);
+            $rows = ($allTenants ? $attQ->groupBy('tenants.code', 'branches.name') : $attQ->groupBy('branches.name'))
+                ->orderByDesc('hadir')
+                ->get();
             $summary = 'Ringkasan status kehadiran karyawan per cabang dalam scope Anda.';
         } elseif (str_contains($qLower, 'stok') || str_contains($qLower, 'gudang') || str_contains($qLower, 'inventaris') || str_contains($qLower, 'produk')) {
             $intent = 'inventory_summary';
             $template = 'semantic_branch_inventory_summary_v1';
-            $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
             $invQ = DB::table('inventory_balances')
                 ->join('branches', 'branches.id', '=', 'inventory_balances.branch_id')
-                ->where('inventory_balances.tenant_id', $tenantId);
+                ->whereIn('inventory_balances.tenant_id', $targetTenantIds);
+            if ($allTenants) {
+                $invQ->join('tenants', 'tenants.id', '=', 'inventory_balances.tenant_id');
+            }
             if ($allowedBranchIds !== null) {
                 $invQ->whereIn('inventory_balances.branch_id', $allowedBranchIds ?: [-1]);
             }
-            $rows = $invQ
-                ->selectRaw('branches.name as branch_name, COUNT(*) as total_sku, SUM(inventory_balances.quantity_on_hand) as total_unit_tersedia')
-                ->groupBy('branches.name')
+            $invQ->selectRaw("{$branchExpr} as branch_name, COUNT(*) as total_sku, SUM(inventory_balances.quantity_on_hand) as total_unit_tersedia");
+            $rows = ($allTenants ? $invQ->groupBy('tenants.code', 'branches.name') : $invQ->groupBy('branches.name'))
                 ->orderByDesc('total_unit_tersedia')
                 ->get();
             $summary = 'Ringkasan stok & inventaris unit per cabang dalam scope Anda.';
@@ -841,23 +876,36 @@ class IntelligenceController extends Controller
             }
             $intent = 'budget_summary';
             $template = 'semantic_budget_utilization_v1';
-            $allowedBranchIds = $this->scopedBranchIds($user, $tenantId);
-            $budQ = DB::table('budgets')->where('tenant_id', $tenantId);
+            $budQ = DB::table('budgets')->whereIn('budgets.tenant_id', $targetTenantIds);
             if ($allowedBranchIds !== null) {
-                $budQ->whereIn('branch_id', $allowedBranchIds ?: [-1]);
+                $budQ->whereIn('budgets.branch_id', $allowedBranchIds ?: [-1]);
             }
-            $rows = $budQ->orderByDesc('allocated_amount')->get(['name', 'fiscal_year', 'allocated_amount', 'committed_amount', 'actual_spent', 'status']);
-            $summary = 'Ringkasan alokasi & realisasi anggaran dalam scope tenant aktif.';
+            if ($allTenants) {
+                $rows = $budQ->join('tenants', 'tenants.id', '=', 'budgets.tenant_id')
+                    ->orderByDesc('budgets.allocated_amount')
+                    ->get([
+                        'tenants.code as tenant_code',
+                        'budgets.name',
+                        'budgets.fiscal_year',
+                        'budgets.allocated_amount',
+                        'budgets.committed_amount',
+                        'budgets.actual_spent',
+                        'budgets.status',
+                    ]);
+            } else {
+                $rows = $budQ->orderByDesc('allocated_amount')->get(['name', 'fiscal_year', 'allocated_amount', 'committed_amount', 'actual_spent', 'status']);
+            }
+            $summary = $allTenants
+                ? 'Ringkasan alokasi & realisasi anggaran pada konsolidasi seluruh PT aktif.'
+                : 'Ringkasan alokasi & realisasi anggaran dalam scope tenant aktif.';
         } elseif (str_contains($qLower, 'karyawan') || str_contains($qLower, 'sdm') || str_contains($qLower, 'staf') || str_contains($qLower, 'pegawai') || str_contains($qLower, 'headcount')) {
             $intent = 'headcount_by_branch';
             $template = 'semantic_headcount_by_branch_v1';
-            $allTenants = $this->tenantContext->isAllTenantsScope();
             $empQuery = Employee::query()
                 ->join('branches', 'branches.id', '=', 'employees.branch_id');
             if ($allTenants) {
-                $activeTenantIds = DB::table('tenants')->where('status', 'active')->pluck('id')->all();
                 $empQuery->join('tenants', 'tenants.id', '=', 'employees.tenant_id')
-                    ->whereIn('employees.tenant_id', $activeTenantIds)
+                    ->whereIn('employees.tenant_id', $targetTenantIds)
                     ->selectRaw("('[' || tenants.code || '] ' || branches.name) as branch_name, SUM(CASE WHEN employees.status = 'active' THEN 1 ELSE 0 END) as karyawan_aktif, SUM(CASE WHEN employees.status != 'active' THEN 1 ELSE 0 END) as karyawan_tidak_aktif, COUNT(employees.id) as employee_count");
                 $rows = $empQuery->groupBy('tenants.code', 'branches.name')->orderByDesc('employee_count')->get();
             } else {

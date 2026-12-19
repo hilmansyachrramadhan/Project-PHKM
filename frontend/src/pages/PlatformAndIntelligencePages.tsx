@@ -349,14 +349,14 @@ export function AiDataAnalystPage() {
 }
 
 export function BranchIntelligencePage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [branches, setBranches] = useState<any[]>([]);
   const [region, setRegion] = useState('');
   const [preset, setPreset] = useState('Umum');
 
   useEffect(() => {
     apiRequest<{ branches: any[] }>('/analytics/executive').then((r) => setBranches(r.data.branches));
-  }, [activeTenant?.id]);
+  }, [scopeKey]);
 
   const computePresetScore = (b: any) => {
     const base = parseFloat(b.kpi_score || '85');
@@ -422,7 +422,7 @@ export function BranchIntelligencePage() {
 }
 
 export function BranchRootCausePage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [params] = useSearchParams();
   const [branches, setBranches] = useState<any[]>([]);
   const [selectedId, setSelectedId] = useState<string>('');
@@ -435,7 +435,7 @@ export function BranchRootCausePage() {
       if (match) setSelectedId(String(match.id));
       else if (r.data.branches[0]) setSelectedId(String(r.data.branches[0].id));
     });
-  }, [params, activeTenant?.id]);
+  }, [params, scopeKey]);
 
   const current = branches.find((b) => String(b.id) === selectedId) || branches[0];
   const score = current ? parseFloat(current.kpi_score) : 0;
@@ -481,12 +481,12 @@ export function BranchRootCausePage() {
 }
 
 export function IntegrationsPage() {
-  const { activeTenant, hasPermission } = useAuth();
+  const { scopeKey, hasPermission } = useAuth();
   const [items, setItems] = useState<any[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/integrations').then((r) => setItems(r.data));
-  useEffect(() => { load(); }, [activeTenant?.id]);
+  useEffect(() => { load(); }, [scopeKey]);
 
   const syncAll = async () => {
     const res = await apiRequest<any[]>('/integrations/sync', { method: 'POST' });
@@ -525,13 +525,13 @@ export function IntegrationsPage() {
 }
 
 export function ImportWizardPage() {
-  const { activeTenant } = useAuth();
+  const { scopeKey } = useAuth();
   const [batches, setBatches] = useState<any[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/imports').then((r) => setBatches(r.data));
-  useEffect(() => { load(); }, [activeTenant?.id]);
+  useEffect(() => { load(); }, [scopeKey]);
 
   const stageSample = async () => {
     setError(null);

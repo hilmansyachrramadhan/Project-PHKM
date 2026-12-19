@@ -707,4 +707,57 @@ class RbacAndPayrollSecurityTest extends TestCase
             ->assertStatus(200)
             ->assertJsonPath('data.employees_count', 6);
     }
+
+    public function test_platform_all_tenants_scope_in_ai_ask_and_forecasts(): void
+    {
+        $tenantAdmin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($tenantAdmin);
+        $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana peringkat skor KPI kinerja cabang?'])
+            ->assertStatus(403);
+
+        $platform = User::where('email', 'platform@workforce360.id')->firstOrFail();
+        Sanctum::actingAs($platform);
+
+        $kpi = $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana peringkat skor KPI kinerja cabang?'])
+            ->assertStatus(200);
+        $kpiCabang = collect($kpi->json('data.rows'))->pluck('cabang')->implode('|');
+        $this->assertStringContainsString('[NUSANTARA]', $kpiCabang);
+        $this->assertStringContainsString('[SAMUDRA]', $kpiCabang);
+
+        $ot = $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Cabang mana yang memiliki jam lembur tertinggi?'])
+            ->assertStatus(200);
+        $this->assertNotEmpty($ot->json('data.rows'));
+
+        $sales = $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Berapa total penjualan & transaksi per cabang?'])
+            ->assertStatus(200);
+        $this->assertSame('sales_by_branch', $sales->json('data.intent'));
+
+        $payroll = $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana ringkasan biaya payroll terakhir?'])
+            ->assertStatus(200);
+        $this->assertSame('payroll_cost_summary', $payroll->json('data.intent'));
+        $this->assertNotEmpty($payroll->json('data.rows.0.tenant_code'));
+
+        $budget = $this->withHeader('X-Tenant-Scope', 'all')
+            ->postJson('/api/v1/ai/ask', ['question' => 'Bagaimana realisasi anggaran cabang?'])
+            ->assertStatus(200);
+        $this->assertSame('budget_summary', $budget->json('data.intent'));
+
+        Http::fake([
+            '127.0.0.1:8002/*' => Http::response([
+                'metadata' => ['job_id' => 'ds-all-test', 'model_version' => '1.0.0'],
+                'summary' => [],
+                'forecast' => [],
+                'predictions' => [],
+            ], 200),
+        ]);
+
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/workforce-forecast')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/payroll-forecast')->assertStatus(200);
+        $this->withHeader('X-Tenant-Scope', 'all')->getJson('/api/v1/intelligence/branch-performance')->assertStatus(200);
+    }
 }

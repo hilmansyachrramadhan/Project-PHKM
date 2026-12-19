@@ -29,10 +29,14 @@ class DataScienceController extends Controller
     public function workforceForecast(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $branchIds = collect($this->buildScopedBranchesPayload($request->user(), $tenantId))->pluck('branch_id')->all();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $branchIds = $allTenants
+            ? collect($this->buildAllTenantsBranchesPayload())->pluck('branch_id')->all()
+            : collect($this->buildScopedBranchesPayload($request->user(), $tenantId))->pluck('branch_id')->all();
 
         $history = empty($branchIds) ? [] : DB::table('ds_workforce_demand_history')
-            ->where('tenant_id', $tenantId)
+            ->whereIn('tenant_id', $targetTenantIds)
             ->whereIn('branch_id', $branchIds)
             ->selectRaw('month, SUM(daily_sales) as total_sales, SUM(transaction_count) as transactions, ROUND(CAST(AVG(workload_index) AS numeric), 2) as avg_workload_index, ROUND(CAST(AVG(target_staff_required) AS numeric), 1) as avg_target_staff')
             ->groupBy('month')
@@ -49,7 +53,17 @@ class DataScienceController extends Controller
     public function payrollForecast(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $latestGross = (float) (PayrollRun::where('tenant_id', $tenantId)->orderByDesc('id')->value('total_gross') ?? 0);
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        if ($allTenants) {
+            $latestRunIds = PayrollRun::whereIn('tenant_id', $this->scope->activeTenantIds())
+                ->selectRaw('MAX(id) as id')
+                ->groupBy('tenant_id')
+                ->pluck('id')
+                ->all();
+            $latestGross = (float) (empty($latestRunIds) ? 0 : PayrollRun::whereIn('id', $latestRunIds)->sum('total_gross'));
+        } else {
+            $latestGross = (float) (PayrollRun::where('tenant_id', $tenantId)->orderByDesc('id')->value('total_gross') ?? 0);
+        }
 
         return $this->runDsEndpoint($request, '/v1/forecast/payroll', 'payroll_cost', [
             'horizon_months' => min(max((int) $request->input('horizon_months', 4), 1), 6),
@@ -81,11 +95,16 @@ class DataScienceController extends Controller
     public function branchPerformance(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $branchIds = collect($this->buildScopedBranchesPayload($request->user(), $tenantId))->pluck('branch_id')->all();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
+        $targetTenantIds = $allTenants ? $this->scope->activeTenantIds() : [$tenantId];
+        $branchIds = $allTenants
+            ? collect($this->buildAllTenantsBranchesPayload())->pluck('branch_id')->all()
+            : collect($this->buildScopedBranchesPayload($request->user(), $tenantId))->pluck('branch_id')->all();
 
         $monthlyPerf = empty($branchIds) ? [] : DB::table('ds_branch_monthly_performance')
             ->join('branches', 'branches.id', '=', 'ds_branch_monthly_performance.branch_id')
-            ->where('ds_branch_monthly_performance.tenant_id', $tenantId)
+            ->when($allTenants, fn ($q) => $q->join('tenants', 'tenants.id', '=', 'ds_branch_monthly_performance.tenant_id'))
+            ->whereIn('ds_branch_monthly_performance.tenant_id', $targetTenantIds)
             ->whereIn('ds_branch_monthly_performance.branch_id', $branchIds)
             ->orderBy('ds_branch_monthly_performance.month')
             ->orderBy('branches.name')
@@ -93,7 +112,7 @@ class DataScienceController extends Controller
             ->get([
                 'ds_branch_monthly_performance.month',
                 'ds_branch_monthly_performance.branch_id',
-                'branches.name as branch_name',
+                DB::raw($allTenants ? "('[' || tenants.code || '] ' || branches.name) as branch_name" : 'branches.name as branch_name'),
                 'ds_branch_monthly_performance.sales_total',
                 'ds_branch_monthly_performance.productivity_index',
                 'ds_branch_monthly_performance.customer_service_score',
@@ -189,11 +208,12 @@ class DataScienceController extends Controller
     public function models(Request $request)
     {
         $tenantId = $this->tenantContext->id();
+        $allTenants = $this->tenantContext->isAllTenantsScope();
         try {
             $remote = $this->dsClient->get('/v1/models');
             $models = $remote['models'] ?? [];
         } catch (\Throwable) {
-            $models = ModelRegistry::where(fn ($q) => $q->whereNull('tenant_id')->orWhere('tenant_id', $tenantId))
+            $models = ModelRegistry::when(!$allTenants, fn ($q) => $q->where(fn ($mq) => $mq->whereNull('tenant_id')->orWhere('tenant_id', $tenantId)))
                 ->orderBy('id')
                 ->get()
                 ->toArray();
@@ -201,7 +221,10 @@ class DataScienceController extends Controller
 
         return ApiResponse::success([
             'models' => $models,
-            'recent_runs' => PredictionRun::where('tenant_id', $tenantId)->orderByDesc('id')->limit(10)->get(['id', 'job_id', 'model_key', 'model_version', 'status', 'created_at']),
+            'recent_runs' => PredictionRun::when(!$allTenants, fn ($q) => $q->where('tenant_id', $tenantId))
+                ->orderByDesc('id')
+                ->limit(10)
+                ->get(['id', 'job_id', 'model_key', 'model_version', 'status', 'created_at']),
         ]);
     }
 
