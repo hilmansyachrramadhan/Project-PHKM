@@ -51,21 +51,20 @@ class CandidateController extends Controller
         $perPage = min(max((int) $request->input('per_page', 10), 1), 10);
         $canSeeRegistrar = $this->canViewRegistrarAudit();
 
-        $query = Candidate::query()
+        $query = $this->scopedCandidateQuery($request)
             ->with([
                 'tenant:id,code,name',
+                'branch:id,name,code',
                 'requisition:id,position_title,branch_id,department_id,headcount_needed,status',
                 'hiredEmployee:id,employee_number,full_name',
             ])
             ->select([
-                'id', 'tenant_id', 'requisition_id', 'hired_employee_id', 'candidate_code', 'full_name', 'email',
+                'id', 'tenant_id', 'branch_id', 'requisition_id', 'hired_employee_id', 'candidate_code', 'full_name', 'email',
                 'phone', 'position_of_interest', 'education', 'experience',
                 'source', 'cv_filename', 'cv_mime', 'hr_notes',
                 'registered_by', 'registered_at', 'status', 'created_at',
             ])
             ->selectRaw("CASE WHEN cv_content IS NOT NULL AND cv_content <> '' THEN 1 ELSE 0 END as has_cv_file");
-
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
 
         if ($status = trim((string) $request->input('status', ''))) {
             $query->whereRaw('LOWER(status) = ?', [strtolower($status)]);
@@ -116,14 +115,17 @@ class CandidateController extends Controller
         ]);
 
         $req = !empty($data['requisition_id']) ? Requisition::where('tenant_id', $tenantId)->find($data['requisition_id']) : null;
+        if ($req && !$this->scope->canAccessRecord($request->user(), $tenantId, $tenantId, (int) $req->branch_id, (int) $req->department_id)) {
+            return ApiResponse::error('FORBIDDEN', 'Requisition berada di luar scope cabang Anda.', 403);
+        }
         $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $req?->position_title;
         if (!$req && $positionTitle !== null) {
-            $req = Requisition::where('tenant_id', $tenantId)
-                ->whereRaw('LOWER(position_title) = ?', [strtolower($positionTitle)])
-                ->where('status', '!=', 'closed')
-                ->orderBy('id')
-                ->first();
+            $req = $this->findScopedRequisition($request->user(), $tenantId, $positionTitle);
         }
+        $scopedLoc = $this->resolveScopedBranchAndDepartment($request->user(), $tenantId);
+        $branchId = $req?->branch_id
+            ?? $scopedLoc['branch_id']
+            ?? Branch::where('tenant_id', $tenantId)->orderBy('id')->value('id');
 
         $cvFilename = null;
         $cvMime = null;
@@ -142,6 +144,7 @@ class CandidateController extends Controller
 
         $candidate = Candidate::create([
             'tenant_id' => $tenantId,
+            'branch_id' => $branchId,
             'requisition_id' => $req?->id,
             'candidate_code' => $this->generateCandidateCode($tenantId),
             'full_name' => trim($data['full_name']),
@@ -173,7 +176,7 @@ class CandidateController extends Controller
 
         return ApiResponse::success(
             $this->maskRegistrarIfNeeded(
-                $candidate->load(['tenant:id,code,name', 'requisition:id,position_title,branch_id,department_id,headcount_needed,status', 'hiredEmployee:id,employee_number,full_name']),
+                $candidate->load(['tenant:id,code,name', 'branch:id,name,code', 'requisition:id,position_title,branch_id,department_id,headcount_needed,status', 'hiredEmployee:id,employee_number,full_name']),
                 $this->canViewRegistrarAudit()
             ),
             [],
@@ -184,9 +187,7 @@ class CandidateController extends Controller
     /** Updates candidate profile fields while keeping Candidate ID and original registrar metadata immutable. */
     public function update(Request $request, int $id)
     {
-        $query = Candidate::query()->whereKey($id);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
-        $candidate = $query->first();
+        $candidate = $this->scopedCandidateQuery($request)->whereKey($id)->first();
 
         if (!$candidate) {
             return ApiResponse::error('CANDIDATE_NOT_FOUND', 'Data kandidat tidak ditemukan.', 404);
@@ -209,11 +210,15 @@ class CandidateController extends Controller
         $newReq = array_key_exists('requisition_id', $data) && !empty($data['requisition_id'])
             ? Requisition::where('tenant_id', $candidate->tenant_id)->find($data['requisition_id'])
             : null;
+        if ($newReq && !$this->scope->canAccessRecord($request->user(), $candidate->tenant_id, $candidate->tenant_id, (int) $newReq->branch_id, (int) $newReq->department_id)) {
+            return ApiResponse::error('FORBIDDEN', 'Requisition berada di luar scope cabang Anda.', 403);
+        }
         $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $newReq?->position_title;
 
         $before = $candidate->only(['requisition_id', 'full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'status']);
         DB::transaction(function () use ($candidate, $data, $newReq, $positionTitle, $request) {
             $candidate->update([
+                'branch_id' => $newReq ? $newReq->branch_id : $candidate->branch_id,
                 'requisition_id' => array_key_exists('requisition_id', $data) ? $newReq?->id : $candidate->requisition_id,
                 'full_name' => trim($data['full_name']),
                 'email' => trim($data['email']),
@@ -256,9 +261,7 @@ class CandidateController extends Controller
     /** Advances a candidate along the 6-stage recruitment pipeline (Register -> HR Interview -> Technical Test -> User Interview -> Approval -> Hired/Rejected). */
     public function advanceStage(Request $request, int $id)
     {
-        $query = Candidate::query()->whereKey($id);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
-        $candidate = $query->first();
+        $candidate = $this->scopedCandidateQuery($request)->whereKey($id)->first();
 
         if (!$candidate) {
             return ApiResponse::error('CANDIDATE_NOT_FOUND', 'Data kandidat tidak ditemukan.', 404);
@@ -323,9 +326,7 @@ class CandidateController extends Controller
     /** Uploads or replaces candidate CV (max 5 MB, multipart or chunked base64 for serverless limits). */
     public function uploadCv(Request $request, int $id)
     {
-        $query = Candidate::query()->whereKey($id);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
-        $candidate = $query->first();
+        $candidate = $this->scopedCandidateQuery($request)->whereKey($id)->first();
 
         if (!$candidate) {
             return ApiResponse::error('CANDIDATE_NOT_FOUND', 'Data kandidat tidak ditemukan.', 404);
@@ -400,9 +401,7 @@ class CandidateController extends Controller
     /** Deletes stored CV file from a candidate record within active tenant scope. */
     public function deleteCv(Request $request, int $id)
     {
-        $query = Candidate::query()->whereKey($id);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
-        $candidate = $query->first();
+        $candidate = $this->scopedCandidateQuery($request)->whereKey($id)->first();
 
         if (!$candidate) {
             return ApiResponse::error('CANDIDATE_NOT_FOUND', 'Data kandidat tidak ditemukan.', 404);
@@ -461,11 +460,15 @@ class CandidateController extends Controller
         $tenantId = (int) $this->tenantContext->id();
         $registrarName = $request->user()->name;
         [$prefix, $nextSeq] = $this->nextSequenceState($tenantId);
-        $openReqsByTitle = Requisition::where('tenant_id', $tenantId)
-            ->where('status', '!=', 'closed')
+        $openReqsQuery = Requisition::where('tenant_id', $tenantId)
+            ->where('status', '!=', 'closed');
+        $this->scope->applyScope($openReqsQuery, $request->user(), $tenantId, '', 'branch_id', 'department_id', null);
+        $openReqsByTitle = $openReqsQuery
             ->orderBy('id')
             ->get()
             ->keyBy(fn (Requisition $r) => strtolower(trim($r->position_title)));
+        $defaultBranchId = $this->resolveScopedBranchAndDepartment($request->user(), $tenantId)['branch_id']
+            ?? Branch::where('tenant_id', $tenantId)->orderBy('id')->value('id');
         $touchedReqIds = [];
         $toInsert = [];
         $errors = [];
@@ -497,6 +500,7 @@ class CandidateController extends Controller
             $now = now();
             $toInsert[] = [
                 'tenant_id' => $tenantId,
+                'branch_id' => $matchedReq?->branch_id ?? $defaultBranchId,
                 'requisition_id' => $matchedReq?->id,
                 'candidate_code' => $code,
                 'full_name' => $fullName,
@@ -548,11 +552,10 @@ class CandidateController extends Controller
     /** Exports plain text-only CSV (Excel readable) without registrar or source columns. */
     public function export(Request $request)
     {
-        $query = Candidate::query()->select([
+        $query = $this->scopedCandidateQuery($request)->select([
             'candidate_code', 'full_name', 'email', 'phone', 'position_of_interest',
             'education', 'experience', 'cv_filename', 'hr_notes', 'status',
         ]);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
 
         if ($status = trim((string) $request->input('status', ''))) {
             $query->whereRaw('LOWER(status) = ?', [strtolower($status)]);
@@ -597,9 +600,7 @@ class CandidateController extends Controller
     /** Downloads or inline-previews a candidate CV within active tenant scope. */
     public function downloadCv(Request $request, int $id)
     {
-        $query = Candidate::query()->whereKey($id);
-        $this->scope->applyTenantOrAllFilter($query, $this->tenantContext);
-        $candidate = $query->first();
+        $candidate = $this->scopedCandidateQuery($request)->whereKey($id)->first();
 
         if (!$candidate || empty($candidate->cv_content)) {
             return ApiResponse::error('CV_NOT_FOUND', 'File CV tidak ditemukan untuk kandidat ini.', 404);
@@ -720,26 +721,32 @@ class CandidateController extends Controller
 
         $req = $candidate->requisition_id
             ? Requisition::with('position')->find($candidate->requisition_id)
-            : null;
-        if (!$req && !empty($candidate->position_of_interest)) {
-            $req = Requisition::with('position')
-                ->where('tenant_id', $tenantId)
-                ->whereRaw('LOWER(position_title) = ?', [strtolower($candidate->position_of_interest)])
-                ->orderBy('id')
-                ->first();
-            if ($req) {
-                $candidate->requisition_id = $req->id;
-            }
+            : $this->findScopedRequisition($actor, $tenantId, $candidate->position_of_interest);
+        if ($req && !$candidate->requisition_id) {
+            $candidate->requisition_id = $req->id;
         }
 
+        $actorLoc = $this->resolveScopedBranchAndDepartment($actor, $tenantId);
+        $registrarLoc = ($actorLoc['branch_id'] === null && $candidate->registered_by)
+            ? $this->resolveRegistrarLocation($candidate->registered_by, $tenantId)
+            : ['branch_id' => null, 'department_id' => null];
+
         $branchId = $req?->branch_id
+            ?? $candidate->branch_id
+            ?? $actorLoc['branch_id']
+            ?? $registrarLoc['branch_id']
             ?? Branch::where('tenant_id', $tenantId)->orderBy('id')->value('id');
         $deptId = $req?->department_id
+            ?? ($branchId === $actorLoc['branch_id'] ? $actorLoc['department_id'] : null)
+            ?? ($branchId === $registrarLoc['branch_id'] ? $registrarLoc['department_id'] : null)
             ?? Department::where('tenant_id', $tenantId)->where('branch_id', $branchId)->orderBy('id')->value('id')
             ?? Department::where('tenant_id', $tenantId)->orderBy('id')->value('id');
 
         if (!$branchId || !$deptId) {
             return null;
+        }
+        if ($candidate->branch_id !== $branchId) {
+            $candidate->branch_id = $branchId;
         }
 
         $position = $req?->position;
@@ -838,5 +845,64 @@ class CandidateController extends Controller
         $trimmed = trim((string) ($value ?? ''));
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    /** Applies tenant and branch-level RBAC visibility to candidate queries. */
+    private function scopedCandidateQuery(Request $request)
+    {
+        $query = Candidate::query();
+        $this->scope->applyReadContextScope($query, $request->user(), $this->tenantContext, '', 'branch_id', null, null);
+
+        return $query;
+    }
+
+    /** Resolves open requisitions only within the acting user's allowed branch/department scope. */
+    private function findScopedRequisition(User $user, int $tenantId, ?string $title): ?Requisition
+    {
+        if ($title === null || trim($title) === '') {
+            return null;
+        }
+
+        $q = Requisition::with('position')
+            ->where('tenant_id', $tenantId)
+            ->whereRaw('LOWER(position_title) = ?', [strtolower(trim($title))])
+            ->where('status', '!=', 'closed');
+        $this->scope->applyScope($q, $user, $tenantId, '', 'branch_id', 'department_id', null);
+
+        return $q->orderBy('id')->first();
+    }
+
+    /** Returns the primary branch and department IDs constrained by the user's RBAC scope, or nulls if tenant-wide. */
+    private function resolveScopedBranchAndDepartment(User $user, int $tenantId): array
+    {
+        $scopes = $this->scope->scopesFor($user, $tenantId);
+        if ($scopes->contains('scope_type', 'tenant')) {
+            return ['branch_id' => null, 'department_id' => null];
+        }
+
+        $branchIds = $scopes->where('scope_type', 'branch')->pluck('scope_id')->filter()->values();
+        $deptIds = $scopes->where('scope_type', 'department')->pluck('scope_id')->filter()->values();
+
+        $deptId = $deptIds->first()
+            ?? ($branchIds->isNotEmpty()
+                ? Department::where('tenant_id', $tenantId)->whereIn('branch_id', $branchIds)->orderBy('id')->value('id')
+                : null);
+
+        $branchId = $branchIds->first()
+            ?? ($deptId ? Department::whereKey($deptId)->value('branch_id') : null);
+
+        return [
+            'branch_id' => $branchId ? (int) $branchId : null,
+            'department_id' => $deptId ? (int) $deptId : null,
+        ];
+    }
+
+    private function resolveRegistrarLocation(string $registrarName, int $tenantId): array
+    {
+        $registrar = User::where('name', $registrarName)->first();
+
+        return $registrar
+            ? $this->resolveScopedBranchAndDepartment($registrar, $tenantId)
+            : ['branch_id' => null, 'department_id' => null];
     }
 }

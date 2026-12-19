@@ -25,7 +25,6 @@ export const NAV_ITEMS: NavRouteItem[] = [
 
   // Tenaga Kerja (#4, #20, #26, #9, #22, #14, #12, #8, #11)
   { path: '/karyawan', label: 'Direktori Karyawan', group: 'Tenaga Kerja', icon: 'groups', stitchSlug: 'direktori_karyawan_workforce_360', permission: 'hr.employee.view' },
-  { path: '/profil-karyawan', label: 'Profil Karyawan', group: 'Tenaga Kerja', icon: 'badge', stitchSlug: 'profil_karyawan_workforce_360', permission: 'hr.employee.view' },
   { path: '/struktur-organisasi', label: 'Struktur Organisasi', group: 'Tenaga Kerja', icon: 'account_tree', stitchSlug: 'struktur_organisasi_workforce_360', permission: 'hr.organization.view' },
   { path: '/posisi-jabatan', label: 'Posisi & Jabatan', group: 'Tenaga Kerja', icon: 'work', stitchSlug: 'manajemen_posisi_jabatan_workforce_360', permission: 'hr.organization.view' },
   { path: '/rekrutmen', label: 'Rekrutmen & Talenta', group: 'Tenaga Kerja', icon: 'person_add', stitchSlug: 'rekrutmen_talenta_workforce_360', permission: 'hr.recruitment.view' },

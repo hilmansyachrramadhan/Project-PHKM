@@ -20,7 +20,6 @@ class MasterDataBootstrapService
         ['path' => '/prediksi-kinerja-cabang', 'label' => 'Prediksi Kinerja Cabang', 'group_name' => 'Pusat Intelijen', 'icon' => 'query_stats', 'permission' => 'admin.system.manage', 'sort_order' => 100],
         ['path' => '/segmentasi-tenaga-kerja', 'label' => 'Segmentasi Tenaga Kerja', 'group_name' => 'Pusat Intelijen', 'icon' => 'bubble_chart', 'permission' => 'admin.system.manage', 'sort_order' => 110],
         ['path' => '/karyawan', 'label' => 'Direktori Karyawan', 'group_name' => 'Tenaga Kerja', 'icon' => 'groups', 'permission' => 'hr.employee.view', 'sort_order' => 120],
-        ['path' => '/profil-karyawan', 'label' => 'Profil Karyawan', 'group_name' => 'Tenaga Kerja', 'icon' => 'badge', 'permission' => 'hr.employee.view', 'sort_order' => 130],
         ['path' => '/struktur-organisasi', 'label' => 'Struktur Organisasi', 'group_name' => 'Tenaga Kerja', 'icon' => 'account_tree', 'permission' => 'hr.organization.view', 'sort_order' => 140],
         ['path' => '/posisi-jabatan', 'label' => 'Posisi & Jabatan', 'group_name' => 'Tenaga Kerja', 'icon' => 'work', 'permission' => 'hr.organization.view', 'sort_order' => 150],
         ['path' => '/rekrutmen', 'label' => 'Rekrutmen & Talenta', 'group_name' => 'Tenaga Kerja', 'icon' => 'person_add', 'permission' => 'hr.recruitment.view', 'sort_order' => 160],

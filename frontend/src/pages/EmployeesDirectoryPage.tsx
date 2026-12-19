@@ -207,7 +207,7 @@ export function EmployeesDirectoryPage() {
                       onClick={() => setSelected(emp)}
                       className="text-xs font-semibold text-light-secondary hover:underline"
                     >
-                      Lihat Profil
+                      Lihat Detail
                     </button>
                   </td>
                 </tr>

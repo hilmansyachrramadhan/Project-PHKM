@@ -10,6 +10,7 @@ class Candidate extends Model
 {
     protected $fillable = [
         'tenant_id',
+        'branch_id',
         'requisition_id',
         'candidate_code',
         'full_name',
@@ -52,6 +53,11 @@ class Candidate extends Model
     public function tenant(): BelongsTo
     {
         return $this->belongsTo(Tenant::class);
+    }
+
+    public function branch(): BelongsTo
+    {
+        return $this->belongsTo(Branch::class);
     }
 
     public function requisition(): BelongsTo

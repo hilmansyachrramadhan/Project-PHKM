@@ -465,12 +465,13 @@ class RbacAndPayrollSecurityTest extends TestCase
             ], 200),
         ]);
 
-        // 1. Superadmin sees all active menus (30 default) + inactive when requested and reaches every endpoint
+        // 1. Superadmin sees all active menus (29 default; /profil-karyawan is detail-only) + inactive when requested and reaches every endpoint
         $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
         Sanctum::actingAs($admin);
         $superMenus = $this->getJson('/api/v1/master-data/menus')->assertStatus(200);
         $superPaths = collect($superMenus->json('data'))->pluck('path')->all();
-        $this->assertCount(30, $superPaths);
+        $this->assertCount(29, $superPaths);
+        $this->assertNotContains('/profil-karyawan', $superPaths);
         $this->assertContains('/pengaturan-akses', $superPaths);
         $this->assertContains('/integrasi-api', $superPaths);
         $this->assertContains('/peramalan-gaji', $superPaths);
@@ -1067,5 +1068,59 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->getJson('/api/v1/schedules?search=raka')
             ->assertStatus(200)
             ->assertJsonPath('data.employees.0.id', $empId);
+    }
+
+    public function test_hr_branch_isolation_for_candidates_and_auto_employee(): void
+    {
+        $hrBandung = User::where('email', 'hr.bandung@nusantara.co.id')->firstOrFail();
+        $hrJakarta = User::where('email', 'hr.jakarta@nusantara.co.id')->firstOrFail();
+        $bandungBranch = \App\Models\Branch::where('tenant_id', 1)->where('code', 'ID-BDG')->firstOrFail();
+        $bandungDept = \App\Models\Department::where('tenant_id', 1)->where('branch_id', $bandungBranch->id)->firstOrFail();
+
+        Sanctum::actingAs($hrBandung);
+        $created = $this->postJson('/api/v1/candidates', [
+            'full_name' => 'Nadia Putri',
+            'email' => 'nadia.putri@bandung.test',
+            'education' => 'S1',
+        ])->assertStatus(201)
+            ->assertJsonPath('data.branch_id', $bandungBranch->id);
+
+        $candId = (int) $created->json('data.id');
+
+        // HR Jakarta/Cikarang cannot view or mutate candidates registered in Cabang Bandung
+        Sanctum::actingAs($hrJakarta);
+        $this->getJson('/api/v1/candidates?search=nadia')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
+        $this->postJson("/api/v1/candidates/{$candId}/advance", ['status' => 'HR Interview'])
+            ->assertStatus(404);
+
+        // HR Bandung advances Nadia Putri to Hired -> auto employee lands in Cabang Bandung & appears immediately
+        Sanctum::actingAs($hrBandung);
+        foreach (['HR Interview', 'Technical Test', 'User Interview', 'Approval'] as $stage) {
+            $this->postJson("/api/v1/candidates/{$candId}/advance", ['status' => $stage])->assertStatus(200);
+        }
+        $hired = $this->postJson("/api/v1/candidates/{$candId}/advance", ['status' => 'Hired'])
+            ->assertStatus(200);
+        $empId = (int) $hired->json('data.hired_employee_id');
+
+        $this->assertDatabaseHas('employees', [
+            'id' => $empId,
+            'branch_id' => $bandungBranch->id,
+            'department_id' => $bandungDept->id,
+        ]);
+
+        $this->getJson('/api/v1/employees?search=nadia')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.id', $empId);
+        $this->getJson('/api/v1/schedules?search=nadia')
+            ->assertStatus(200)
+            ->assertJsonPath('data.employees.0.id', $empId);
+
+        // HR Jakarta still cannot see Nadia in Direktori Karyawan
+        Sanctum::actingAs($hrJakarta);
+        $this->getJson('/api/v1/employees?search=nadia')
+            ->assertStatus(200)
+            ->assertJsonCount(0, 'data');
     }
 }
