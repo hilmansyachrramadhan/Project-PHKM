@@ -94,14 +94,13 @@ export function SlideDrawer({
             {subtitle && <div className="text-xs font-semibold text-light-cyan uppercase tracking-wider">{subtitle}</div>}
             <h3 className="text-lg font-semibold text-light-on-surface mt-0.5">{title}</h3>
           </div>
-          <button
-            type="button"
+          <IconButton
+            icon="close"
+            label="Tutup pop-up"
+            tooltipPosition="left"
             onClick={onClose}
-            aria-label="Tutup panel"
-            className="w-8 h-8 rounded border border-light-outline-variant inline-flex items-center justify-center text-light-on-surface-variant hover:bg-light-surface-container-low"
-          >
-            <span className="material-symbols-outlined text-[18px]">close</span>
-          </button>
+            className="border-light-outline-variant text-light-on-surface-variant"
+          />
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-4">{children}</div>
@@ -214,6 +213,50 @@ export function LoadingOverlay({
         {children}
       </div>
     </div>
+  );
+}
+
+/** Icon-only action button with an instant hover/focus tooltip label. */
+export function IconButton({
+  icon,
+  label,
+  onClick,
+  disabled = false,
+  tooltipPosition = 'top',
+  className = '',
+  iconSize = 17,
+}: {
+  icon: string;
+  label: string;
+  onClick?: () => void;
+  disabled?: boolean;
+  tooltipPosition?: 'top' | 'bottom' | 'left';
+  className?: string;
+  iconSize?: number;
+}) {
+  const posCls = {
+    top: 'bottom-full left-1/2 -translate-x-1/2 mb-1.5',
+    bottom: 'top-full left-1/2 -translate-x-1/2 mt-1.5',
+    left: 'right-full top-1/2 -translate-y-1/2 mr-2',
+  }[tooltipPosition];
+
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className={`group relative w-8 h-8 rounded border bg-white inline-flex items-center justify-center hover:bg-light-surface-container-low disabled:opacity-40 ${className}`}
+    >
+      <span className="material-symbols-outlined" style={{ fontSize: `${iconSize}px` }}>{icon}</span>
+      <span
+        role="tooltip"
+        className={`pointer-events-none absolute z-30 px-2 py-1 rounded bg-slate-900 text-white text-[11px] font-medium whitespace-nowrap shadow-md opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity duration-100 ${posCls}`}
+      >
+        {label}
+      </span>
+    </button>
   );
 }
 

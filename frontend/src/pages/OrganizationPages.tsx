@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { IconButton, KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest, downloadAuthenticatedFile, fetchAuthenticatedBlob, formatIdr } from '../lib/api';
 
 interface Branch {
@@ -97,17 +98,16 @@ export function OrganizationStructurePage() {
 
 export function PositionsPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [positions, setPositions] = useState<any[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ code: '', title: '', job_family: 'Operasional', job_level: 'L4', headcount_target: '2', base_salary_min: '8000000', base_salary_max: '12000000' });
-  const [error, setError] = useState<string | null>(null);
 
-  const load = () => apiRequest<any[]>('/positions').then((r) => setPositions(r.data)).catch((e) => setError(e.message));
+  const load = () => apiRequest<any[]>('/positions').then((r) => setPositions(r.data)).catch((e) => showToast(e.message, 'error'));
   useEffect(() => { load(); }, [scopeKey]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     try {
       await apiRequest('/positions', {
         method: 'POST',
@@ -119,9 +119,10 @@ export function PositionsPage() {
         }),
       });
       setShowAdd(false);
+      showToast(`Posisi "${form.title}" berhasil dibuat.`, 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal membuat posisi.');
+      showToast(err instanceof Error ? err.message : 'Gagal membuat posisi.', 'error');
     }
   };
 
@@ -138,7 +139,6 @@ export function PositionsPage() {
           )
         }
       />
-      {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">
@@ -285,6 +285,7 @@ async function uploadCandidateCvFile(candidateId: number, file: File): Promise<v
 
 export function RecruitmentPage() {
   const { scopeKey, allTenantsMode, activeTenant, hasPermission, context, isPlatformSuperadmin } = useAuth();
+  const { showToast } = useToast();
   const canManage = hasPermission('hr.recruitment.manage');
   const fallbackAdmin = isPlatformSuperadmin || context?.role?.name === 'tenant_superadmin';
 
@@ -310,7 +311,6 @@ export function RecruitmentPage() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(false);
-  const [feedback, setFeedback] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
 
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingCandidate, setEditingCandidate] = useState<CandidateItem | null>(null);
@@ -391,7 +391,7 @@ export function RecruitmentPage() {
         can_view_registrar: Boolean(res.meta?.can_view_registrar ?? fallbackAdmin),
       });
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal memuat daftar kandidat.' });
+      showToast(err instanceof Error ? err.message : 'Gagal memuat daftar kandidat.', 'error');
     } finally {
       setLoading(false);
     }
@@ -464,15 +464,13 @@ export function RecruitmentPage() {
     if (!file) return;
     const err = validateCvFile(file);
     if (err) {
-      setFeedback({ tone: 'error', text: err });
+      showToast(err, 'error');
       return;
     }
-    setFeedback(null);
     setCvFile(file);
   };
 
   const openCreateDrawer = () => {
-    setFeedback(null);
     setEditingCandidate(null);
     setForm({
       full_name: '',
@@ -490,7 +488,6 @@ export function RecruitmentPage() {
   };
 
   const openEditDrawer = (c: CandidateItem) => {
-    setFeedback(null);
     setEditingCandidate(c);
     setForm({
       full_name: c.full_name || '',
@@ -510,7 +507,6 @@ export function RecruitmentPage() {
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setSubmitting(true);
-    setFeedback(null);
     try {
       if (editingCandidate) {
         const res = await apiRequest<CandidateItem>(`/candidates/${editingCandidate.id}`, {
@@ -531,7 +527,7 @@ export function RecruitmentPage() {
           await uploadCandidateCvFile(editingCandidate.id, cvFile);
         }
         setDrawerOpen(false);
-        setFeedback({ tone: 'success', text: `Data ${res.data.full_name} (${res.data.candidate_code}) berhasil diperbarui.` });
+        showToast(`Data ${res.data.full_name} (${res.data.candidate_code}) berhasil diperbarui.`, 'success');
         await loadCandidates(page);
       } else {
         let createdCandidate: CandidateItem;
@@ -568,29 +564,24 @@ export function RecruitmentPage() {
           }
         }
         setDrawerOpen(false);
-        setFeedback({
-          tone: 'success',
-          text: `Talenta ${createdCandidate.full_name} (${createdCandidate.candidate_code}) berhasil didaftarkan.`,
-        });
+        showToast(`Talenta ${createdCandidate.full_name} (${createdCandidate.candidate_code}) berhasil didaftarkan.`, 'success');
         setPage(1);
         await loadCandidates(1);
       }
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal menyimpan data kandidat.' });
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan data kandidat.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const openProcessDrawer = (c: CandidateItem) => {
-    setFeedback(null);
     setProcessCandidate(c);
     setProcessNotes(c.hr_notes || '');
   };
 
   const handleAdvanceStage = async (candidate: CandidateItem, targetStatus?: string, notes?: string) => {
     setSubmitting(true);
-    setFeedback(null);
     try {
       const payload: Record<string, string> = {};
       if (targetStatus) payload.status = targetStatus;
@@ -600,13 +591,10 @@ export function RecruitmentPage() {
         body: JSON.stringify(payload),
       });
       setProcessCandidate((prev) => (prev?.id === candidate.id ? res.data : prev));
-      setFeedback({
-        tone: 'success',
-        text: `${res.data.full_name} (${res.data.candidate_code}) berlanjut ke tahap ${res.data.status}.`,
-      });
+      showToast(`${res.data.full_name} (${res.data.candidate_code}) berlanjut ke tahap ${res.data.status}.`, 'success');
       await loadCandidates(page);
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal memproses tahapan kandidat.' });
+      showToast(err instanceof Error ? err.message : 'Gagal memproses tahapan kandidat.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -614,16 +602,15 @@ export function RecruitmentPage() {
 
   const handleDeleteCandidateCv = async (candidateId: number) => {
     setSubmitting(true);
-    setFeedback(null);
     try {
       await apiRequest(`/candidates/${candidateId}/cv`, { method: 'DELETE' });
-      setFeedback({ tone: 'success', text: 'Dokumen CV berhasil dihapus.' });
+      showToast('Dokumen CV berhasil dihapus.', 'success');
       if (editingCandidate?.id === candidateId) {
         setEditingCandidate((prev) => (prev ? { ...prev, cv_filename: null, has_cv_file: false } : prev));
       }
       await loadCandidates(page);
     } catch (e) {
-      setFeedback({ tone: 'error', text: e instanceof Error ? e.message : 'Gagal menghapus CV.' });
+      showToast(e instanceof Error ? e.message : 'Gagal menghapus CV.', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -632,11 +619,10 @@ export function RecruitmentPage() {
   const handleImportSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!excelFile) {
-      setFeedback({ tone: 'error', text: 'Pilih file Excel (.xlsx) atau CSV terlebih dahulu.' });
+      showToast('Pilih file Excel (.xlsx) atau CSV terlebih dahulu.', 'error');
       return;
     }
     setSubmitting(true);
-    setFeedback(null);
     try {
       const body = new FormData();
       body.append('file', excelFile);
@@ -647,38 +633,38 @@ export function RecruitmentPage() {
       }>('/candidates/import', { method: 'POST', body });
       setImportSummary(res.data);
       setExcelFile(null);
-      setFeedback({
-        tone: 'success',
-        text: `Impor selesai: ${res.data.imported_count} kandidat tersimpan${res.data.failed_count > 0 ? `, ${res.data.failed_count} baris dilewati` : ''}.`,
-      });
+      showToast(
+        `Impor selesai: ${res.data.imported_count} kandidat tersimpan${res.data.failed_count > 0 ? `, ${res.data.failed_count} baris dilewati` : ''}.`,
+        'success',
+      );
       setPage(1);
       await loadCandidates(1);
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal mengimpor file Excel.' });
+      showToast(err instanceof Error ? err.message : 'Gagal mengimpor file Excel.', 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
   const handleDownloadTemplate = async () => {
-    setFeedback(null);
     try {
       await downloadAuthenticatedFile('/candidates/template', 'template-impor-kandidat.xlsx');
+      showToast('Template Excel (.xlsx) berhasil diunduh.', 'info');
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal mengunduh template.' });
+      showToast(err instanceof Error ? err.message : 'Gagal mengunduh template.', 'error');
     }
   };
 
   const handleExportExcel = async () => {
-    setFeedback(null);
     try {
       const qs = new URLSearchParams();
       if (search.trim()) qs.set('search', search.trim());
       if (statusFilter) qs.set('status', statusFilter);
       const query = qs.toString() ? `?${qs.toString()}` : '';
       await downloadAuthenticatedFile(`/candidates/export${query}`, 'kandidat-talenta.csv');
+      showToast('Data kandidat berhasil diekspor ke Excel (CSV).', 'info');
     } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : 'Gagal mengekspor data kandidat.' });
+      showToast(err instanceof Error ? err.message : 'Gagal mengekspor data kandidat.', 'error');
     }
   };
 
@@ -730,18 +716,6 @@ export function RecruitmentPage() {
           </div>
         }
       />
-
-      {feedback && (
-        <div
-          className={`mb-4 rounded-lg px-4 py-3 text-sm border ${
-            feedback.tone === 'success'
-              ? 'bg-light-success-container text-light-success border-light-success/30'
-              : 'bg-light-error-container text-light-error border-light-error/30'
-          }`}
-        >
-          {feedback.text}
-        </div>
-      )}
 
       <div className="grid sm:grid-cols-4 gap-4 mb-6">
         <KpiCard label="Total Talenta" value={meta.total} tone="success" />
@@ -885,24 +859,20 @@ export function RecruitmentPage() {
                     {canManage && (
                       <td className="px-4 py-3 text-right whitespace-nowrap">
                         <div className="inline-flex items-center justify-end gap-1.5">
-                          <button
-                            type="button"
+                          <IconButton
+                            icon="account_tree"
+                            label="Alur Proses Rekrutmen"
+                            tooltipPosition="left"
                             onClick={() => openProcessDrawer(c)}
-                            title="Alur Proses Rekrutmen"
-                            aria-label="Alur Proses Rekrutmen"
-                            className="w-8 h-8 rounded border border-light-secondary text-light-secondary bg-white inline-flex items-center justify-center hover:bg-light-surface-container-low"
-                          >
-                            <span className="material-symbols-outlined text-[17px]">account_tree</span>
-                          </button>
-                          <button
-                            type="button"
+                            className="border-light-secondary text-light-secondary"
+                          />
+                          <IconButton
+                            icon="edit"
+                            label="Edit Data Kandidat"
+                            tooltipPosition="left"
                             onClick={() => openEditDrawer(c)}
-                            title="Edit Kandidat"
-                            aria-label="Edit Kandidat"
-                            className="w-8 h-8 rounded border border-light-outline-variant text-light-on-surface bg-white inline-flex items-center justify-center hover:bg-light-surface-container-low"
-                          >
-                            <span className="material-symbols-outlined text-[17px]">edit</span>
-                          </button>
+                            className="border-light-outline-variant text-light-on-surface"
+                          />
                         </div>
                       </td>
                     )}

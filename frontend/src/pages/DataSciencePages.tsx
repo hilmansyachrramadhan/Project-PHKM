@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { CLUSTER_PALETTE, ClusterScatterSvg, ForecastSvgChart, MetadataBanner } from '../components/AnalyticsCharts';
 import { DataLoadFrame, KpiCard, PageHeader, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest, formatIdr, useApiQuery } from '../lib/api';
 
 function useRegions(scopeKey?: string | number) {
@@ -633,22 +634,18 @@ export function DataWarehousePage() {
 // 9. Pemantauan Model ML (#13)
 export function ModelMonitoringPage() {
   const { scopeKey, hasPermission } = useAuth();
-  const [msg, setMsg] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const { showToast } = useToast();
   const [retrainingKey, setRetrainingKey] = useState<string | null>(null);
-  const { data, loading, error: loadError, reload } = useApiQuery('/intelligence/models', scopeKey);
-  const error = actionError || loadError;
+  const { data, loading, error, reload } = useApiQuery('/intelligence/models', scopeKey);
 
   const retrain = async (modelKey: string) => {
-    setActionError(null);
-    setMsg(null);
     setRetrainingKey(modelKey);
     try {
       const res = await apiRequest<any>(`/intelligence/models/${modelKey}/retrain`, { method: 'POST' });
-      setMsg(`Training job ${res.data.job_id} untuk ${modelKey} selesai (PSI drift diperbarui).`);
+      showToast(`Training job ${res.data.job_id} untuk ${modelKey} selesai (PSI drift diperbarui).`, 'success');
       reload();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : 'Gagal menjalankan retraining.');
+      showToast(err instanceof Error ? err.message : 'Gagal menjalankan retraining.', 'error');
     } finally {
       setRetrainingKey(null);
     }
@@ -658,7 +655,6 @@ export function ModelMonitoringPage() {
     <div>
       <PageHeader title="Pemantauan Model ML & Pergeseran Data" subtitle="Registri model produksi Python Data Science Engine, metrik evaluasi, dan PSI drift." />
       {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
       <DataLoadFrame loading={loading} hasData={Boolean(data)} loadingLabel="Memuat status model ML..." refreshLabel="Memperbarui metrik model ML...">
       {data && (
         <div className="space-y-6">

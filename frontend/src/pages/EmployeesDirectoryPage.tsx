@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { KpiCard, LoadingOverlay, LoadingSpinner, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
 export interface EmployeeItem {
@@ -22,6 +23,7 @@ export interface EmployeeItem {
 
 export function EmployeesDirectoryPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [totalEmployees, setTotalEmployees] = useState<number>(0);
   const [page, setPage] = useState<number>(1);
@@ -98,10 +100,11 @@ export function EmployeesDirectoryPage() {
         }),
       });
       setShowAdd(false);
+      showToast(`Karyawan "${form.full_name}" berhasil ditambahkan.`, 'success');
       setForm((f) => ({ ...f, employee_number: '', full_name: '', email: '' }));
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menambah karyawan.');
+      showToast(err instanceof Error ? err.message : 'Gagal menambah karyawan.', 'error');
     }
   };
 

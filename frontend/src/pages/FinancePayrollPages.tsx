@@ -1,15 +1,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import { KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
 export function PayrollValidationPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [runs, setRuns] = useState<any[]>([]);
   const [periods, setPeriods] = useState<any[]>([]);
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>('');
-  const [msg, setMsg] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const [rRes, pRes] = await Promise.all([
@@ -22,17 +22,17 @@ export function PayrollValidationPage() {
     if (openPeriod) setSelectedPeriodId(String(openPeriod.id));
   }, [scopeKey]);
 
-  useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+  useEffect(() => {
+    load().catch((e) => showToast(e instanceof Error ? e.message : 'Gagal memuat data payroll.', 'error'));
+  }, [load, showToast]);
 
   const runAction = async (path: string, body?: Record<string, unknown>, successText?: string) => {
-    setError(null);
-    setMsg(null);
     try {
       await apiRequest(path, { method: 'POST', body: body ? JSON.stringify(body) : undefined });
-      setMsg(successText || 'Aksi payroll berhasil dijalankan.');
+      showToast(successText || 'Aksi payroll berhasil dijalankan.', 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Aksi ditolak backend.');
+      showToast(err instanceof Error ? err.message : 'Aksi ditolak backend.', 'error');
     }
   };
 
@@ -65,9 +65,6 @@ export function PayrollValidationPage() {
           )
         }
       />
-      {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm font-medium">{error}</div>}
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm font-medium">{msg}</div>}
-
       <div className="space-y-4">
         {runs.map((run) => (
           <div key={run.id} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5">
@@ -225,17 +222,21 @@ export function SalaryStructurePage() {
 
 export function PayslipsPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [slips, setSlips] = useState<any[]>([]);
   const [selected, setSelected] = useState<any | null>(null);
-  const [msg, setMsg] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/payslips').then((r) => setSlips(r.data));
-  useEffect(() => { load(); }, [scopeKey]);
+  useEffect(() => { load().catch((e) => showToast(e instanceof Error ? e.message : 'Gagal memuat slip gaji.', 'error')); }, [scopeKey]);
 
   const distribute = async () => {
-    const res = await apiRequest<{ released_count: number }>('/payslips/distribute', { method: 'POST' });
-    setMsg(`${res.data.released_count} slip gaji berhasil dirilis ke karyawan.`);
-    await load();
+    try {
+      const res = await apiRequest<{ released_count: number }>('/payslips/distribute', { method: 'POST' });
+      showToast(`${res.data.released_count} slip gaji berhasil dirilis ke karyawan.`, 'success');
+      await load();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal mendistribusikan slip gaji.', 'error');
+    }
   };
 
   return (
@@ -251,7 +252,6 @@ export function PayslipsPage() {
           )
         }
       />
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="bg-light-surface-container-low text-xs uppercase text-light-on-surface-variant">

@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AppShell, RequirePermission } from './components/AppShell';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
 import {
   AnomalyDetectionPage,
   BranchPerformancePredPage,
@@ -94,9 +95,11 @@ function ProtectedRoutes() {
 export default function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <ProtectedRoutes />
-      </AuthProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <ProtectedRoutes />
+        </AuthProvider>
+      </ToastProvider>
     </BrowserRouter>
   );
 }

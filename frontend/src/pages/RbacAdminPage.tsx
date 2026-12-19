@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { DataLoadFrame, KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 
 type RbacTab = 'summary' | 'users' | 'roles' | 'matrix' | 'audit';
 
 export function RbacAdminPage() {
   const { activeTenant, tenants, refreshMe, allTenantsMode, scopeKey } = useAuth();
+  const { showToast } = useToast();
   const effectiveAll = allTenantsMode && tenants.length > 1;
   const [tab, setTab] = useState<RbacTab>('summary');
   const [summary, setSummary] = useState<any | null>(null);
@@ -50,7 +52,6 @@ export function RbacAdminPage() {
   // Audit Log filter
   const [auditSearch, setAuditSearch] = useState('');
 
-  const [msg, setMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -101,7 +102,7 @@ export function RbacAdminPage() {
   const resetDraftPerms = () => {
     const r = roles.find((item) => item.id === selectedRoleId);
     setDraftPermIds(r ? r.permissions.map((p: any) => p.id) : []);
-    setMsg('Perubahan pada matriks permission dibatalkan.');
+    showToast('Perubahan pada matriks permission dibatalkan.', 'info');
   };
 
   const togglePerm = (permId: number) => {
@@ -110,8 +111,6 @@ export function RbacAdminPage() {
 
   const saveRolePermissions = async () => {
     if (!selectedRoleId) return;
-    setError(null);
-    setMsg(null);
     try {
       await apiRequest(`/admin/roles/${selectedRoleId}/permissions`, {
         method: 'PATCH',
@@ -119,11 +118,11 @@ export function RbacAdminPage() {
       });
       setConfirmSaveOpen(false);
       setPermReason('');
-      setMsg('Matriks permission berhasil disimpan, cache diinvalidasi, dan dicatat di Audit Log.');
+      showToast('Matriks permission berhasil disimpan, cache diinvalidasi, dan dicatat di Audit Log.', 'success');
       await loadAll();
       await refreshMe();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan permission.');
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan permission.', 'error');
     }
   };
 
@@ -139,8 +138,6 @@ export function RbacAdminPage() {
   const saveUserAccess = async (e: FormEvent) => {
     e.preventDefault();
     if (!editUser) return;
-    setError(null);
-    setMsg(null);
     const needsId = editScopeType === 'branch' || editScopeType === 'department';
     try {
       await apiRequest(`/admin/users/${editUser.id}/access`, {
@@ -152,32 +149,29 @@ export function RbacAdminPage() {
         }),
       });
       setEditUser(null);
-      setMsg(`Hak akses ${editUser.name} berhasil diperbarui & dicatat ke Audit Log.`);
+      showToast(`Hak akses ${editUser.name} berhasil diperbarui & dicatat ke Audit Log.`, 'success');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengubah akses pengguna.');
+      showToast(err instanceof Error ? err.message : 'Gagal mengubah akses pengguna.', 'error');
     }
   };
 
   const toggleUserActive = async (u: any) => {
-    setError(null);
-    setMsg(null);
     const nextStatus = u.status === 'active' ? 'inactive' : 'active';
     try {
       await apiRequest(`/admin/users/${u.id}/access`, {
         method: 'PATCH',
         body: JSON.stringify({ status: nextStatus, reason: `Ubah status akun ke ${nextStatus}` }),
       });
-      setMsg(`Akun ${u.email} diubah menjadi ${nextStatus}.`);
+      showToast(`Akun ${u.email} diubah menjadi ${nextStatus}.`, 'success');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengubah status.');
+      showToast(err instanceof Error ? err.message : 'Gagal mengubah status.', 'error');
     }
   };
 
   const handleCreateUser = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     const needsId = newUser.scope_type === 'branch' || newUser.scope_type === 'department';
     try {
       await apiRequest('/admin/users', {
@@ -190,10 +184,10 @@ export function RbacAdminPage() {
       });
       setShowCreateUser(false);
       setNewUser((u) => ({ ...u, name: '', email: '' }));
-      setMsg('Pengguna baru berhasil ditambahkan dengan role dan data scope.');
+      showToast('Pengguna baru berhasil ditambahkan dengan role dan data scope.', 'success');
       await loadAll();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal membuat pengguna.');
+      showToast(err instanceof Error ? err.message : 'Gagal membuat pengguna.', 'error');
     }
   };
 
@@ -235,7 +229,6 @@ export function RbacAdminPage() {
       />
 
       {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm font-medium">{error}</div>}
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm font-medium">{msg}</div>}
 
       <div className="flex flex-wrap gap-2 mb-6">
         {(

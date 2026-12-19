@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { KpiCard, LoadingOverlay, LoadingPanel, LoadingSpinner, PageHeader, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 
 interface AiTabMeta {
@@ -482,16 +483,20 @@ export function BranchRootCausePage() {
 
 export function IntegrationsPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [items, setItems] = useState<any[]>([]);
-  const [msg, setMsg] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/integrations').then((r) => setItems(r.data));
   useEffect(() => { load(); }, [scopeKey]);
 
   const syncAll = async () => {
-    const res = await apiRequest<any[]>('/integrations/sync', { method: 'POST' });
-    setItems(res.data);
-    setMsg(`Sinkronisasi selesai pada ${new Date().toLocaleTimeString('id-ID')}.`);
+    try {
+      const res = await apiRequest<any[]>('/integrations/sync', { method: 'POST' });
+      setItems(res.data);
+      showToast(`Sinkronisasi selesai pada ${new Date().toLocaleTimeString('id-ID')}.`, 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal melakukan sinkronisasi.', 'error');
+    }
   };
 
   return (
@@ -507,7 +512,6 @@ export function IntegrationsPage() {
           )
         }
       />
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
       <div className="grid md:grid-cols-3 gap-4">
         {items.map((conn) => (
           <div key={conn.id} className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-5 space-y-2">
@@ -526,15 +530,13 @@ export function IntegrationsPage() {
 
 export function ImportWizardPage() {
   const { scopeKey } = useAuth();
+  const { showToast } = useToast();
   const [batches, setBatches] = useState<any[]>([]);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
 
   const load = () => apiRequest<any[]>('/imports').then((r) => setBatches(r.data));
   useEffect(() => { load(); }, [scopeKey]);
 
   const stageSample = async () => {
-    setError(null);
     try {
       await apiRequest('/imports/stage', {
         method: 'POST',
@@ -545,21 +547,20 @@ export function ImportWizardPage() {
           ],
         }),
       });
-      setMsg('Batch staging berhasil divalidasi dan siap di-commit.');
+      showToast('Batch staging berhasil divalidasi dan siap di-commit.', 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal staging.');
+      showToast(err instanceof Error ? err.message : 'Gagal staging.', 'error');
     }
   };
 
   const commitBatch = async (id: number) => {
-    setError(null);
     try {
       const res = await apiRequest('/imports/' + id + '/commit', { method: 'POST' });
-      setMsg(`Batch #${id} berhasil di-commit ke database (${res.meta.inserted_rows ?? 0} baris masuk).`);
+      showToast(`Batch #${id} berhasil di-commit ke database (${res.meta.inserted_rows ?? 0} baris masuk).`, 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal commit.');
+      showToast(err instanceof Error ? err.message : 'Gagal commit.', 'error');
     }
   };
 
@@ -574,8 +575,6 @@ export function ImportWizardPage() {
           </button>
         }
       />
-      {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
-      {msg && <div className="p-3 mb-4 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
 
       <div className="space-y-4">
         {batches.map((b) => (

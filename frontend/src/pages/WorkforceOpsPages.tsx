@@ -1,16 +1,17 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { KpiCard, LoadingSpinner, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest } from '../lib/api';
 
 export function AttendancePage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [events, setEvents] = useState<any[]>([]);
   const [statusFilter, setStatusFilter] = useState('');
   const [showCorrect, setShowCorrect] = useState(false);
   const [employees, setEmployees] = useState<any[]>([]);
   const [form, setForm] = useState({ employee_id: '', event_date: '2026-12-16', status: 'present', overtime_minutes: '0', notes: '' });
-  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const q = statusFilter ? `?status=${statusFilter}` : '';
@@ -25,11 +26,10 @@ export function AttendancePage() {
     }
   }, [statusFilter, scopeKey]);
 
-  useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+  useEffect(() => { load().catch((e) => showToast(e.message, 'error')); }, [load]);
 
   const handleCorrect = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     try {
       await apiRequest('/attendance/corrections', {
         method: 'POST',
@@ -41,9 +41,10 @@ export function AttendancePage() {
         }),
       });
       setShowCorrect(false);
+      showToast('Koreksi absensi berhasil disimpan.', 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.');
+      showToast(err instanceof Error ? err.message : 'Gagal menyimpan koreksi.', 'error');
     }
   };
 
@@ -60,7 +61,6 @@ export function AttendancePage() {
           )
         }
       />
-      {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
       <div className="mb-4 flex justify-end">
         <select id="att-status-filter" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="px-3 py-1.5 rounded border border-light-outline-variant text-sm bg-white">
           <option value="">Semua Status</option>
@@ -130,6 +130,7 @@ export function AttendancePage() {
 
 export function LeaveManagementPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const [requests, setRequests] = useState<any[]>([]);
   const [leaveTypes, setLeaveTypes] = useState<any[]>([]);
   const [employees, setEmployees] = useState<any[]>([]);
@@ -138,7 +139,6 @@ export function LeaveManagementPage() {
   const [reviewNote, setReviewNote] = useState('');
   const [showAdd, setShowAdd] = useState(false);
   const [form, setForm] = useState({ employee_id: '', leave_type_id: '', start_date: '2026-12-28', end_date: '2026-12-29', days_count: '2', reason: '' });
-  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const q = statusFilter ? `?status=${statusFilter}` : '';
@@ -156,11 +156,10 @@ export function LeaveManagementPage() {
     }));
   }, [statusFilter, scopeKey]);
 
-  useEffect(() => { load().catch((e) => setError(e.message)); }, [load]);
+  useEffect(() => { load().catch((e) => showToast(e.message, 'error')); }, [load]);
 
   const handleReview = async (decision: 'approved' | 'rejected') => {
     if (!reviewItem) return;
-    setError(null);
     try {
       await apiRequest(`/leaves/${reviewItem.id}/review`, {
         method: 'POST',
@@ -168,15 +167,15 @@ export function LeaveManagementPage() {
       });
       setReviewItem(null);
       setReviewNote('');
+      showToast(`Pengajuan cuti ${decision === 'approved' ? 'disetujui' : 'ditolak'}.`, 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal memproses cuti.');
+      showToast(err instanceof Error ? err.message : 'Gagal memproses cuti.', 'error');
     }
   };
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError(null);
     try {
       await apiRequest('/leaves', {
         method: 'POST',
@@ -188,9 +187,10 @@ export function LeaveManagementPage() {
         }),
       });
       setShowAdd(false);
+      showToast('Pengajuan cuti/izin berhasil dikirim.', 'success');
       await load();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Gagal mengajukan cuti.');
+      showToast(err instanceof Error ? err.message : 'Gagal mengajukan cuti.', 'error');
     }
   };
 
@@ -205,7 +205,6 @@ export function LeaveManagementPage() {
           </button>
         }
       />
-      {error && <div className="p-3 mb-4 rounded bg-light-error-container text-light-error text-sm">{error}</div>}
       <div className="grid sm:grid-cols-3 gap-4 mb-6">
         <KpiCard label="Total Pengajuan" value={requests.length} />
         <KpiCard label="Menunggu Tinjauan" value={requests.filter((r) => r.status === 'submitted').length} tone="warning" />
@@ -441,6 +440,7 @@ function analyzeRangeWeekends(startIso: string, endIso: string): WeekendAnalysis
 
 export function ShiftCalendarPage() {
   const { scopeKey, hasPermission } = useAuth();
+  const { showToast } = useToast();
   const canManage = hasPermission('hr.schedule.manage');
   const [scheduleData, setScheduleData] = useState<ScheduleResponse>({ employees: [], shifts: [], approved_leaves: [] });
   const [branches, setBranches] = useState<any[]>([]);
@@ -455,8 +455,6 @@ export function ShiftCalendarPage() {
   const [meta, setMeta] = useState<{ page: number; per_page: number; total: number }>({ page: 1, per_page: 15, total: 0 });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
 
   const [showGenerate, setShowGenerate] = useState(false);
   const [genForm, setGenForm] = useState({
@@ -520,7 +518,6 @@ export function ShiftCalendarPage() {
 
   const load = useCallback(async () => {
     setLoading(true);
-    setErr(null);
     try {
       const qs = new URLSearchParams({
         start_date: range.start,
@@ -544,11 +541,11 @@ export function ShiftCalendarPage() {
       });
       setBranches(uRes.data.branches);
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal memuat jadwal shift');
+      showToast(e?.message ?? 'Gagal memuat jadwal shift', 'error');
     } finally {
       setLoading(false);
     }
-  }, [range.start, range.end, page, branchId, workPattern, search, scopeKey]);
+  }, [range.start, range.end, page, branchId, workPattern, search, scopeKey, showToast]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -616,8 +613,6 @@ export function ShiftCalendarPage() {
     const targetBranch = Number(genForm.branch_id || branchId || branches[0]?.id);
     if (!targetBranch) return;
     setSaving(true);
-    setMsg(null);
-    setErr(null);
     try {
       const payload: Record<string, any> = {
         branch_id: targetBranch,
@@ -638,11 +633,11 @@ export function ShiftCalendarPage() {
       });
       setWeekendConfirm(null);
       setShowGenerate(false);
-      setMsg(`${res.data.draft_count} jadwal dibuat (${res.data.start_date} s.d. ${res.data.end_date}). ${res.data.note}`);
+      showToast(`${res.data.draft_count} jadwal dibuat (${res.data.start_date} s.d. ${res.data.end_date}). ${res.data.note}`, 'success');
       syncCalendarToRange(res.data.start_date, res.data.end_date);
       await load();
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal membuat jadwal');
+      showToast(e?.message ?? 'Gagal membuat jadwal', 'error');
     } finally {
       setSaving(false);
     }
@@ -701,8 +696,6 @@ export function ShiftCalendarPage() {
   const handleCancelLeave = async () => {
     if (!editDrawer.employee || !editDrawer.activeLeave) return;
     setSaving(true);
-    setMsg(null);
-    setErr(null);
     try {
       await apiRequest('/schedules/upsert', {
         method: 'POST',
@@ -714,10 +707,10 @@ export function ShiftCalendarPage() {
         }),
       });
       setEditDrawer((d) => ({ ...d, open: false, activeLeave: null }));
-      setMsg(`Cuti ${editDrawer.employee.full_name} dibatalkan.`);
+      showToast(`Cuti ${editDrawer.employee.full_name} dibatalkan.`, 'success');
       await load();
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal membatalkan cuti');
+      showToast(e?.message ?? 'Gagal membatalkan cuti', 'error');
     } finally {
       setSaving(false);
     }
@@ -726,8 +719,6 @@ export function ShiftCalendarPage() {
   const submitEdit = async (skipWeekends: boolean) => {
     if (!editDrawer.employee) return;
     setSaving(true);
-    setMsg(null);
-    setErr(null);
     try {
       const payload: Record<string, any> = {
         employee_id: editDrawer.employee.id,
@@ -756,11 +747,11 @@ export function ShiftCalendarPage() {
       setWeekendConfirm(null);
       setEditDrawer((d) => ({ ...d, open: false }));
       const actionLabel = editDrawer.action === 'off' ? 'ditandai LIBUR' : editDrawer.action === 'leave' ? 'diset Cuti' : 'diperbarui';
-      setMsg(`Jadwal ${editDrawer.employee.full_name} ${actionLabel} (${res.data.affected_days} hari: ${res.data.start_date} s.d. ${res.data.end_date}).`);
+      showToast(`Jadwal ${editDrawer.employee.full_name} ${actionLabel} (${res.data.affected_days} hari: ${res.data.start_date} s.d. ${res.data.end_date}).`, 'success');
       syncCalendarToRange(res.data.start_date, res.data.end_date);
       await load();
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal menyimpan perubahan jadwal');
+      showToast(e?.message ?? 'Gagal menyimpan perubahan jadwal', 'error');
     } finally {
       setSaving(false);
     }
@@ -782,13 +773,16 @@ export function ShiftCalendarPage() {
   const handlePublish = async () => {
     const targetBranch = Number(branchId || branches[0]?.id);
     if (!targetBranch) return;
-    setMsg(null);
-    const res = await apiRequest<{ published_count: number }>('/schedules/publish', {
-      method: 'POST',
-      body: JSON.stringify({ branch_id: targetBranch }),
-    });
-    setMsg(`${res.data.published_count} draft shift dipublikasikan.`);
-    await load();
+    try {
+      const res = await apiRequest<{ published_count: number }>('/schedules/publish', {
+        method: 'POST',
+        body: JSON.stringify({ branch_id: targetBranch }),
+      });
+      showToast(`${res.data.published_count} draft shift dipublikasikan.`, 'success');
+      await load();
+    } catch (e: any) {
+      showToast(e?.message ?? 'Gagal mempublikasikan draft shift.', 'error');
+    }
   };
 
   const totalPages = Math.max(1, Math.ceil(meta.total / meta.per_page));
@@ -827,9 +821,6 @@ export function ShiftCalendarPage() {
           </div>
         }
       />
-
-      {msg && <div className="p-3 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
-      {err && <div className="p-3 rounded bg-rose-100 text-rose-800 text-sm">{err}</div>}
 
       {/* Tabs + Period & Filter Bar */}
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 space-y-3">

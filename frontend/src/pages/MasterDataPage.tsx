@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { KpiCard, LoadingOverlay, LoadingPanel, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { apiRequest, formatIdr } from '../lib/api';
 
 export type MasterTabKey =
@@ -50,6 +51,7 @@ const TABS: { key: MasterTabKey; label: string; permission: string }[] = [
 
 export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTabKey }) {
   const { scopeKey, hasPermission, refreshMenus } = useAuth();
+  const { showToast } = useToast();
   const canManageOrg = hasPermission('hr.organization.manage');
   const canManageMenu = hasPermission('admin.role.manage');
   const canManageRetail = hasPermission('finance.budget.manage') || hasPermission('admin.system.manage');
@@ -93,8 +95,6 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
   });
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [msg, setMsg] = useState<string | null>(null);
-  const [err, setErr] = useState<string | null>(null);
 
   const [drawer, setDrawer] = useState<{
     open: boolean;
@@ -115,16 +115,15 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
 
   const load = useCallback(async () => {
     setLoading(true);
-    setErr(null);
     try {
       const res = await apiRequest<MasterOverviewData>('/master-data/overview');
       setData(res.data);
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal memuat data master.');
+      showToast(e?.message ?? 'Gagal memuat data master.', 'error');
     } finally {
       setLoading(false);
     }
-  }, [scopeKey]);
+  }, [scopeKey, showToast]);
 
   const loadEmployees = useCallback(async () => {
     try {
@@ -136,9 +135,9 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
       setEmployees(res.data);
       setEmpTotal(Number(res.meta?.total ?? res.data.length));
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal memuat data karyawan.');
+      showToast(e?.message ?? 'Gagal memuat data karyawan.', 'error');
     }
-  }, [empPage, search, empBranchFilter, empStatusFilter, scopeKey]);
+  }, [empPage, search, empBranchFilter, empStatusFilter, scopeKey, showToast]);
 
   useEffect(() => {
     load();
@@ -204,8 +203,6 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
   const handleSave = async (e: FormEvent) => {
     e.preventDefault();
     setSaving(true);
-    setMsg(null);
-    setErr(null);
 
     const { entity, mode, id, form } = drawer;
     const pathMap: Record<EntityFormKey, { create: string; update: (rid: number) => string }> = {
@@ -242,29 +239,27 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
         body: JSON.stringify(payload),
       });
       setDrawer((d) => ({ ...d, open: false }));
-      setMsg(`Data ${entity} berhasil ${mode === 'create' ? 'ditambahkan' : 'diperbarui'}.`);
+      showToast(`Data ${entity} berhasil ${mode === 'create' ? 'ditambahkan' : 'diperbarui'}.`, 'success');
       await load();
       if (entity === 'employees') await loadEmployees();
       if (entity === 'menus') await refreshMenus();
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal menyimpan data master.');
+      showToast(e?.message ?? 'Gagal menyimpan data master.', 'error');
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (entity: 'menus' | 'employees', id: number, label: string) => {
-    setMsg(null);
-    setErr(null);
     try {
       const targetUrl = entity === 'employees' ? `/employees/${id}` : `/master-data/menus/${id}`;
       await apiRequest(targetUrl, { method: 'DELETE' });
-      setMsg(`${label} berhasil ${entity === 'employees' ? 'diarsipkan' : 'dihapus'}.`);
+      showToast(`${label} berhasil ${entity === 'employees' ? 'diarsipkan' : 'dihapus'}.`, 'success');
       await load();
       if (entity === 'employees') await loadEmployees();
       if (entity === 'menus') await refreshMenus();
     } catch (e: any) {
-      setErr(e?.message ?? 'Gagal memproses data.');
+      showToast(e?.message ?? 'Gagal memproses data.', 'error');
     }
   };
 
@@ -356,9 +351,6 @@ export function MasterDataPage({ defaultTab = 'menus' }: { defaultTab?: MasterTa
           <KpiCard label="Produk & Supplier" value={`${data.products.length} / ${data.suppliers.length}`} hint="Master Retail & Keuangan" />
         )}
       </div>
-
-      {msg && <div className="p-3 rounded bg-light-success-container text-light-success text-sm">{msg}</div>}
-      {err && <div className="p-3 rounded bg-rose-100 text-rose-800 text-sm">{err}</div>}
 
       <div className="bg-light-surface-container-lowest border border-light-outline-variant rounded-lg p-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-1.5" role="tablist">
