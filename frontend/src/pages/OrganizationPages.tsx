@@ -334,6 +334,7 @@ export function RecruitmentPage() {
     failed_count: number;
     errors: { row: number; message: string }[];
   } | null>(null);
+  const [importError, setImportError] = useState<string | null>(null);
 
   const [previewState, setPreviewState] = useState<{
     open: boolean;
@@ -549,8 +550,46 @@ export function RecruitmentPage() {
     }
   };
 
+  const hasUnsafeOrPhishingText = (value: string) =>
+    /(<\s*\/?\s*[a-zA-Z!/?][^>]*>|<\?php|\?>|javascript:|vbscript:|data\s*:\s*text\/html|on(?:error|load|click|mouseover|focus|submit|input)\s*=|https?:\/\/|ftp:\/\/|\bwww\.[a-z0-9-]+\.|^[=@]|^[+-]\s*[a-zA-Z_])/i.test(value.trim());
+
   const handleFormSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    const requiredText: [string, string][] = [
+      ['Full Name', form.full_name],
+      ['Email', form.email],
+      ['Phone', form.phone],
+      ['Position of Interest', form.position_of_interest],
+      ['Education', form.education],
+      ['Experience', form.experience],
+      ['HR Notes', form.hr_notes],
+    ];
+    for (const [label, val] of requiredText) {
+      if (!val.trim()) {
+        showToast(`${label} wajib diisi dan tidak boleh kosong.`, 'error');
+        return;
+      }
+      if (hasUnsafeOrPhishingText(val)) {
+        showToast(`${label} mengandung HTML, kode, formula, atau tautan phishing yang diblokir.`, 'error');
+        return;
+      }
+    }
+    if (form.source.trim() && hasUnsafeOrPhishingText(form.source)) {
+      showToast('Source mengandung konten yang tidak aman.', 'error');
+      return;
+    }
+    if (!/^\+?[0-9][0-9\s().-]{6,24}$/.test(form.phone.trim())) {
+      showToast('Format Phone harus nomor telepon valid (7-25 digit).', 'error');
+      return;
+    }
+    if (cvFile) {
+      const headerText = new TextDecoder().decode(await cvFile.slice(0, 1024).arrayBuffer());
+      if (!headerText.trimStart().startsWith('%PDF-') || /(<!doctype|<html|<script|<iframe|<\?php)/i.test(headerText)) {
+        showToast('File CV ditolak: wajib file PDF asli yang aman.', 'error');
+        return;
+      }
+    }
+
     setSubmitting(true);
     try {
       if (editingCandidate) {
@@ -560,12 +599,12 @@ export function RecruitmentPage() {
             requisition_id: form.requisition_id ? Number(form.requisition_id) : null,
             full_name: form.full_name.trim(),
             email: form.email.trim(),
-            phone: form.phone.trim() || null,
-            position_of_interest: form.position_of_interest.trim() || null,
-            education: form.education.trim() || '-',
-            experience: form.experience.trim() || null,
+            phone: form.phone.trim(),
+            position_of_interest: form.position_of_interest.trim(),
+            education: form.education.trim(),
+            experience: form.experience.trim(),
             source: form.source.trim() || null,
-            hr_notes: form.hr_notes.trim() || null,
+            hr_notes: form.hr_notes.trim(),
             status: form.status,
           }),
         });
@@ -673,8 +712,20 @@ export function RecruitmentPage() {
 
   const handleImportSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    setImportError(null);
     if (!excelFile) {
-      showToast('Pilih file Excel (.xlsx) atau CSV terlebih dahulu.', 'error');
+      showToast('Pilih file Excel (.xlsx) terlebih dahulu.', 'error');
+      return;
+    }
+    if (!excelFile.name.toLowerCase().endsWith('.xlsx')) {
+      showToast('Hanya file Excel (.xlsx) yang diperbolehkan.', 'error');
+      return;
+    }
+    const zipSig = new Uint8Array(await excelFile.slice(0, 4).arrayBuffer());
+    if (zipSig.length < 4 || zipSig[0] !== 0x50 || zipSig[1] !== 0x4b) {
+      const msg = 'File ditolak: harus berupa workbook Excel (.xlsx) asli yang valid.';
+      setImportError(msg);
+      showToast(msg, 'error');
       return;
     }
     setSubmitting(true);
@@ -689,13 +740,15 @@ export function RecruitmentPage() {
       setImportSummary(res.data);
       setExcelFile(null);
       showToast(
-        `Impor selesai: ${res.data.imported_count} kandidat tersimpan${res.data.failed_count > 0 ? `, ${res.data.failed_count} baris dilewati` : ''}.`,
+        `Impor selesai: ${res.data.imported_count} kandidat tersimpan.`,
         'success',
       );
       setPage(1);
       await Promise.all([loadCandidates(1), loadRequisitions()]);
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Gagal mengimpor file Excel.', 'error');
+      const msg = err instanceof Error ? err.message : 'Gagal mengimpor file Excel.';
+      setImportError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -762,7 +815,7 @@ export function RecruitmentPage() {
                   <>
                     <button
                       type="button"
-                      onClick={() => { setImportSummary(null); setExcelFile(null); setImportOpen(true); }}
+                      onClick={() => { setImportSummary(null); setImportError(null); setExcelFile(null); setImportOpen(true); }}
                       className="px-3 py-2 rounded-lg border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
                     >
                       <span className="material-symbols-outlined text-[16px]">upload_file</span>
@@ -1079,9 +1132,10 @@ export function RecruitmentPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Phone</label>
+              <label className="block text-xs font-semibold mb-1">Phone *</label>
               <input
                 type="text"
+                required
                 value={form.phone}
                 onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
                 placeholder="0812xxxxxxxx"
@@ -1114,9 +1168,10 @@ export function RecruitmentPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1">Position of Interest</label>
+            <label className="block text-xs font-semibold mb-1">Position of Interest *</label>
             <input
               type="text"
+              required
               value={form.position_of_interest}
               onChange={(e) => setForm((f) => ({ ...f, position_of_interest: e.target.value }))}
               placeholder="Contoh: Store Supervisor / Finance Analyst"
@@ -1156,9 +1211,10 @@ export function RecruitmentPage() {
             </div>
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">Experience</label>
+            <label className="block text-xs font-semibold mb-1">Experience *</label>
             <input
               type="text"
+              required
               value={form.experience}
               onChange={(e) => setForm((f) => ({ ...f, experience: e.target.value }))}
               placeholder="Contoh: 3 tahun Operasional Ritel"
@@ -1166,9 +1222,9 @@ export function RecruitmentPage() {
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">CV Dokumen (PDF/DOC/DOCX · Maks. 1 File, 5 MB)</label>
+            <label className="block text-xs font-semibold mb-1">CV Dokumen (Hanya PDF · Maks. 1 File, 5 MB)</label>
             <FileDropzone
-              accept=".pdf,.doc,.docx"
+              accept=".pdf"
               file={cvFile}
               existingFilename={editingCandidate?.has_cv_file ? (editingCandidate.cv_filename || 'cv-kandidat.pdf') : null}
               onSelect={(picked) => setCvFile(picked)}
@@ -1184,15 +1240,16 @@ export function RecruitmentPage() {
                 }
               }}
               onError={(msg) => showToast(msg, 'error')}
-              promptText="Klik di tengah kotak ini untuk upload CV"
-              hintText="Format PDF, DOC, atau DOCX · Maksimal 1 file (5 MB)"
+              promptText="Klik di tengah kotak ini untuk upload CV (PDF)"
+              hintText="Hanya format PDF · Maksimal 1 file (5 MB)"
               disabled={submitting}
             />
           </div>
           <div>
-            <label className="block text-xs font-semibold mb-1">HR Notes</label>
+            <label className="block text-xs font-semibold mb-1">HR Notes *</label>
             <textarea
               rows={2}
+              required
               value={form.hr_notes}
               onChange={(e) => setForm((f) => ({ ...f, hr_notes: e.target.value }))}
               placeholder="Catatan hasil screening awal HR"
@@ -1254,18 +1311,24 @@ export function RecruitmentPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1.5">File Excel (.xlsx) atau CSV (.csv) · Maks. 1 File, 5 MB</label>
+            <label className="block text-xs font-semibold mb-1.5">File Excel (.xlsx) · Maks. 1 File, 5 MB</label>
             <FileDropzone
-              accept=".xlsx,.csv"
+              accept=".xlsx"
               file={excelFile}
-              onSelect={(picked) => setExcelFile(picked)}
+              onSelect={(picked) => { setImportError(null); setExcelFile(picked); }}
               onDelete={() => setExcelFile(null)}
-              onError={(msg) => showToast(msg, 'error')}
-              promptText="Klik di tengah kotak ini untuk upload file Excel / CSV"
-              hintText="Format XLSX atau CSV · Maksimal 1 file (5 MB)"
+              onError={(msg) => { setImportError(msg); showToast(msg, 'error'); }}
+              promptText="Klik di tengah kotak ini untuk upload file Excel (.xlsx)"
+              hintText="Hanya format Excel (.xlsx) · Isi wajib lengkap tanpa HTML/phishing · Maks. 1 file (5 MB)"
               disabled={submitting}
             />
           </div>
+
+          {importError && (
+            <div className="p-3 rounded-lg border border-light-error/40 bg-light-error-container text-light-error text-xs font-medium">
+              {importError}
+            </div>
+          )}
 
           {importSummary && (
             <div className="p-3 rounded-lg border border-light-outline-variant bg-white text-xs space-y-1.5">

@@ -807,7 +807,17 @@ class RbacAndPayrollSecurityTest extends TestCase
             ->assertStatus(200)
             ->assertHeader('Content-Disposition', 'inline; filename="cv_budi_santoso.pdf"');
 
-        // Replace CV via multipart POST /candidates/{id}/cv
+        // Non-PDF CV (.docx), fake HTML-in-PDF, and 0-byte PDF must be rejected (422)
+        $docxUpload = UploadedFile::fake()->createWithContent('cv_fake.docx', 'fake docx content');
+        $this->post("/api/v1/candidates/{$createdId}/cv", ['cv_file' => $docxUpload])->assertStatus(422);
+
+        $htmlPdfUpload = UploadedFile::fake()->createWithContent('phish.pdf', '<html><script>alert(1)</script></html>');
+        $this->post("/api/v1/candidates/{$createdId}/cv", ['cv_file' => $htmlPdfUpload])->assertStatus(422);
+
+        $emptyPdfUpload = UploadedFile::fake()->createWithContent('empty.pdf', '');
+        $this->post("/api/v1/candidates/{$createdId}/cv", ['cv_file' => $emptyPdfUpload])->assertStatus(422);
+
+        // Replace CV via multipart POST /candidates/{id}/cv (valid PDF)
         $cvReplace = UploadedFile::fake()->createWithContent('cv_budi_revisi.pdf', "%PDF-1.4\nUpdated CV\n%%EOF");
         $this->post("/api/v1/candidates/{$createdId}/cv", ['cv_file' => $cvReplace])
             ->assertStatus(200)
@@ -888,26 +898,60 @@ class RbacAndPayrollSecurityTest extends TestCase
             ->assertJsonPath('data.failed_count', 0);
         @unlink($tmpXlsx);
 
-        // Also test semicolon-delimited 7-column CSV import (Indonesian Excel format)
+        // Non-Excel CSV import must be rejected (422); only .xlsx is allowed
         $csvContent = implode(';', SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS)."\n"
             ."Siti Aminah;siti.aminah@example.com;0815111222;Admin Gudang;D3;1 tahun logistik;Direkomendasikan\n";
         $csvFile = UploadedFile::fake()->createWithContent('kandidat.csv', $csvContent);
-        $this->post('/api/v1/candidates/import', ['file' => $csvFile])
-            ->assertStatus(201)
-            ->assertJsonPath('data.imported_count', 1);
+        $this->post('/api/v1/candidates/import', ['file' => $csvFile])->assertStatus(422);
 
-        // Verify sequential codes NUSANTARA-CND-02 .. NUSANTARA-CND-13 were generated automatically
-        $siti = Candidate::where('email', 'siti.aminah@example.com')->firstOrFail();
-        $this->assertSame('NUSANTARA-CND-13', $siti->candidate_code);
-        $this->assertSame('Register', $siti->status);
-        $this->assertSame($hr->name, $siti->registered_by);
+        // Empty Excel (0 data rows), empty cell row, and HTML/phishing/formula payloads must be rejected (422) without inserting anything
+        $emptyXlsx = SimpleSpreadsheet::buildXlsxBinary(SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS, []);
+        $tmpEmpty = tempnam(sys_get_temp_dir(), 'test_emp_').'.xlsx';
+        file_put_contents($tmpEmpty, $emptyXlsx);
+        $this->post('/api/v1/candidates/import', ['file' => new UploadedFile($tmpEmpty, 'kosong.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true)])
+            ->assertStatus(422);
+        @unlink($tmpEmpty);
+
+        $phishXlsx = SimpleSpreadsheet::buildXlsxBinary(SimpleSpreadsheet::CANDIDATE_TEMPLATE_HEADERS, [[
+            '<script>alert(1)</script>',
+            'phish@example.com',
+            '0815111222',
+            'Kasir',
+            'S1',
+            '2 tahun',
+            'Klik https://evil-phish.test/login',
+        ]]);
+        $tmpPhish = tempnam(sys_get_temp_dir(), 'test_phish_').'.xlsx';
+        file_put_contents($tmpPhish, $phishXlsx);
+        $this->post('/api/v1/candidates/import', ['file' => new UploadedFile($tmpPhish, 'phish.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true)])
+            ->assertStatus(422);
+        @unlink($tmpPhish);
+        $this->assertDatabaseMissing('candidates', ['email' => 'phish@example.com']);
+
+        // Reject manual candidate creation with empty required fields or phishing/HTML/formula payload
+        $this->postJson('/api/v1/candidates', [
+            'full_name' => 'Attacker',
+            'email' => 'atk@example.com',
+            'phone' => '08123456789',
+            'position_of_interest' => '=HYPERLINK("http://evil.test","Klik")',
+            'education' => 'S1',
+            'experience' => '1 tahun',
+            'hr_notes' => '<b>bold</b>',
+        ])->assertStatus(422);
+        $this->assertDatabaseMissing('candidates', ['email' => 'atk@example.com']);
+
+        // Verify sequential codes NUSANTARA-CND-02 .. NUSANTARA-CND-12 were generated automatically
+        $lastImported = Candidate::where('email', 'kandidat11@example.com')->firstOrFail();
+        $this->assertSame('NUSANTARA-CND-12', $lastImported->candidate_code);
+        $this->assertSame('Register', $lastImported->status);
+        $this->assertSame($hr->name, $lastImported->registered_by);
 
         // Pagination strictly max 10 rows per page; HR response hides registered_by/at
         $p1 = $this->getJson('/api/v1/candidates?per_page=50&page=1')
             ->assertStatus(200)
             ->assertJsonPath('meta.per_page', 10)
             ->assertJsonPath('meta.can_view_registrar', false)
-            ->assertJsonPath('meta.next_candidate_code', 'NUSANTARA-CND-14');
+            ->assertJsonPath('meta.next_candidate_code', 'NUSANTARA-CND-13');
         $this->assertCount(10, $p1->json('data'));
         $this->assertNull($p1->json('data.0.registered_by'));
 
@@ -929,7 +973,7 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->assertStringNotContainsString('Registered At', (string) $firstLine);
         $this->assertStringNotContainsString('Source', (string) $firstLine);
         $this->assertStringContainsString('Budi Santoso Updated', $csvBody);
-        $this->assertStringContainsString('Siti Aminah', $csvBody);
+        $this->assertStringContainsString('Kandidat Impor 11', $csvBody);
     }
 
     public function test_import_wizard_excel_template_stage_and_commit(): void
@@ -993,6 +1037,8 @@ class RbacAndPayrollSecurityTest extends TestCase
             'email' => 'raka.wijaya@example.test',
             'phone' => '081299988877',
             'education' => 'S1 Teknik',
+            'experience' => '3 tahun operasional',
+            'hr_notes' => 'Lolos screening awal',
         ])->assertStatus(201)
             ->assertJsonPath('data.requisition_id', $reqId)
             ->assertJsonPath('data.position_of_interest', $position->title);
@@ -1041,7 +1087,11 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->patchJson("/api/v1/candidates/{$candId}", [
             'full_name' => 'Raka Wijaya',
             'email' => 'raka.wijaya@example.test',
+            'phone' => '081299988877',
+            'position_of_interest' => $position->title,
             'education' => 'S1 Teknik',
+            'experience' => '3 tahun operasional',
+            'hr_notes' => 'Disetujui',
             'status' => 'Hired',
         ])->assertStatus(200)
             ->assertJsonPath('data.hired_employee_id', $empId);
@@ -1081,7 +1131,11 @@ class RbacAndPayrollSecurityTest extends TestCase
         $created = $this->postJson('/api/v1/candidates', [
             'full_name' => 'Nadia Putri',
             'email' => 'nadia.putri@bandung.test',
+            'phone' => '081344556677',
+            'position_of_interest' => 'Kasir Cabang Bandung',
             'education' => 'S1',
+            'experience' => '2 tahun ritel',
+            'hr_notes' => 'Kandidat Bandung terverifikasi',
         ])->assertStatus(201)
             ->assertJsonPath('data.branch_id', $bandungBranch->id);
 

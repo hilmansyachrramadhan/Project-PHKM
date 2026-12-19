@@ -105,13 +105,13 @@ class CandidateController extends Controller
             'requisition_id' => ['nullable', 'integer', Rule::exists('requisitions', 'id')->where('tenant_id', $tenantId)],
             'full_name' => ['required', 'string', 'max:180'],
             'email' => ['required', 'email', 'max:180'],
-            'phone' => ['nullable', 'string', 'max:64'],
+            'phone' => ['required', 'string', 'max:64'],
             'position_of_interest' => ['nullable', 'string', 'max:180'],
             'education' => ['required', 'string', 'max:120'],
-            'experience' => ['nullable', 'string', 'max:500'],
+            'experience' => ['required', 'string', 'max:500'],
             'source' => ['nullable', 'string', 'max:120'],
-            'cv_file' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
-            'hr_notes' => ['nullable', 'string', 'max:2000'],
+            'cv_file' => ['nullable', 'file', 'mimes:pdf', 'max:5120'],
+            'hr_notes' => ['required', 'string', 'max:2000'],
         ]);
 
         $req = !empty($data['requisition_id']) ? Requisition::where('tenant_id', $tenantId)->find($data['requisition_id']) : null;
@@ -119,7 +119,22 @@ class CandidateController extends Controller
             return ApiResponse::error('FORBIDDEN', 'Requisition berada di luar scope cabang Anda.', 403);
         }
         $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $req?->position_title;
-        if (!$req && $positionTitle !== null) {
+        if ($positionTitle === null) {
+            return ApiResponse::error('VALIDATION_ERROR', 'Position of Interest wajib diisi.', 422);
+        }
+        if ($contentError = $this->validateCandidatePayload([
+            'full_name' => $data['full_name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'position_of_interest' => $positionTitle,
+            'education' => $data['education'],
+            'experience' => $data['experience'],
+            'hr_notes' => $data['hr_notes'],
+            'source' => $data['source'] ?? null,
+        ])) {
+            return ApiResponse::error('UNSAFE_OR_INVALID_INPUT', $contentError, 422);
+        }
+        if (!$req) {
             $req = $this->findScopedRequisition($request->user(), $tenantId, $positionTitle);
         }
         $scopedLoc = $this->resolveScopedBranchAndDepartment($request->user(), $tenantId);
@@ -134,11 +149,11 @@ class CandidateController extends Controller
         if ($request->hasFile('cv_file')) {
             $file = $request->file('cv_file');
             $rawBytes = file_get_contents($file->getRealPath());
-            if ($rawBytes === false || $rawBytes === '') {
-                return ApiResponse::error('EMPTY_CV_FILE', 'File CV tidak boleh kosong (0 byte).', 422);
+            if ($rawBytes === false || ($pdfError = $this->validatePdfBinary($rawBytes)) !== null) {
+                return ApiResponse::error('INVALID_CV_PDF', $pdfError ?? 'File CV PDF tidak valid.', 422);
             }
             $cvFilename = $file->getClientOriginalName();
-            $cvMime = $file->getMimeType() ?: 'application/octet-stream';
+            $cvMime = 'application/pdf';
             $cvContent = base64_encode($rawBytes);
         }
 
@@ -197,12 +212,12 @@ class CandidateController extends Controller
             'requisition_id' => ['nullable', 'integer', Rule::exists('requisitions', 'id')->where('tenant_id', $candidate->tenant_id)],
             'full_name' => ['required', 'string', 'max:180'],
             'email' => ['required', 'email', 'max:180'],
-            'phone' => ['nullable', 'string', 'max:64'],
+            'phone' => ['required', 'string', 'max:64'],
             'position_of_interest' => ['nullable', 'string', 'max:180'],
             'education' => ['required', 'string', 'max:120'],
-            'experience' => ['nullable', 'string', 'max:500'],
+            'experience' => ['required', 'string', 'max:500'],
             'source' => ['nullable', 'string', 'max:120'],
-            'hr_notes' => ['nullable', 'string', 'max:2000'],
+            'hr_notes' => ['required', 'string', 'max:2000'],
             'status' => ['required', Rule::in(array_merge(self::RECRUITMENT_STAGES, self::LEGACY_STATUSES))],
         ]);
 
@@ -214,6 +229,21 @@ class CandidateController extends Controller
             return ApiResponse::error('FORBIDDEN', 'Requisition berada di luar scope cabang Anda.', 403);
         }
         $positionTitle = $this->nullableTrim($data['position_of_interest'] ?? null) ?? $newReq?->position_title;
+        if ($positionTitle === null) {
+            return ApiResponse::error('VALIDATION_ERROR', 'Position of Interest wajib diisi.', 422);
+        }
+        if ($contentError = $this->validateCandidatePayload([
+            'full_name' => $data['full_name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'position_of_interest' => $positionTitle,
+            'education' => $data['education'],
+            'experience' => $data['experience'],
+            'hr_notes' => $data['hr_notes'],
+            'source' => $data['source'] ?? null,
+        ])) {
+            return ApiResponse::error('UNSAFE_OR_INVALID_INPUT', $contentError, 422);
+        }
 
         $before = $candidate->only(['requisition_id', 'full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'status']);
         DB::transaction(function () use ($candidate, $data, $newReq, $positionTitle, $request) {
@@ -334,17 +364,17 @@ class CandidateController extends Controller
 
         if ($request->hasFile('cv_file')) {
             $request->validate([
-                'cv_file' => ['required', 'file', 'mimes:pdf,doc,docx', 'max:5120'],
+                'cv_file' => ['required', 'file', 'mimes:pdf', 'max:5120'],
             ]);
             $file = $request->file('cv_file');
             $rawBytes = file_get_contents($file->getRealPath());
-            if ($rawBytes === false || $rawBytes === '') {
-                return ApiResponse::error('EMPTY_CV_FILE', 'File CV tidak boleh kosong (0 byte).', 422);
+            if ($rawBytes === false || ($pdfError = $this->validatePdfBinary($rawBytes)) !== null) {
+                return ApiResponse::error('INVALID_CV_PDF', $pdfError ?? 'File CV PDF tidak valid.', 422);
             }
 
             $candidate->update([
                 'cv_filename' => $file->getClientOriginalName(),
-                'cv_mime' => $file->getMimeType() ?: 'application/octet-stream',
+                'cv_mime' => 'application/pdf',
                 'cv_content' => base64_encode($rawBytes),
             ]);
 
@@ -366,8 +396,8 @@ class CandidateController extends Controller
         ]);
 
         $ext = strtolower(pathinfo($data['cv_filename'], PATHINFO_EXTENSION));
-        if (!in_array($ext, ['pdf', 'doc', 'docx'], true)) {
-            return ApiResponse::error('INVALID_CV_FORMAT', 'Format CV harus PDF, DOC, atau DOCX.', 422);
+        if ($ext !== 'pdf') {
+            return ApiResponse::error('INVALID_CV_FORMAT', 'Upload CV hanya diperbolehkan format PDF (.pdf).', 422);
         }
 
         $newContent = (int) $data['chunk_index'] === 0
@@ -378,12 +408,15 @@ class CandidateController extends Controller
             return ApiResponse::error('CV_TOO_LARGE', 'Ukuran file CV melebihi batas maksimal 5 MB.', 422);
         }
 
+        if ((int) $data['chunk_index'] >= (int) $data['total_chunks'] - 1) {
+            $decoded = base64_decode($newContent, true);
+            if ($decoded === false || ($pdfError = $this->validatePdfBinary($decoded)) !== null) {
+                return ApiResponse::error('INVALID_CV_PDF', $pdfError ?? 'File CV PDF tidak valid.', 422);
+            }
+        }
+
         $candidate->cv_filename = basename($data['cv_filename']);
-        $candidate->cv_mime = $data['cv_mime'] ?: match ($ext) {
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            default => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-        };
+        $candidate->cv_mime = 'application/pdf';
         $candidate->cv_content = $newContent;
         $candidate->save();
 
@@ -435,26 +468,39 @@ class CandidateController extends Controller
         ]);
     }
 
-    /** Imports candidates from .xlsx or .csv; generates sequential IDs, defaults Status=Registered, and captures active user as registrar. */
+    /** Imports candidates strictly from .xlsx; validates non-empty cells and blocks HTML/script/phishing content. */
     public function import(Request $request)
     {
         $request->validate([
-            'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+            'file' => ['required', 'file', 'mimes:xlsx', 'max:5120'],
         ]);
 
+        $uploadedFile = $request->file('file');
+        $rawBytes = @file_get_contents($uploadedFile->getRealPath());
+        if ($rawBytes === false || strlen($rawBytes) < 4 || substr($rawBytes, 0, 4) !== "PK\x03\x04") {
+            return ApiResponse::error('INVALID_EXCEL_FILE', 'File harus berformat Excel (.xlsx) asli yang valid dan tidak kosong.', 422);
+        }
+
         try {
-            $parsed = SimpleSpreadsheet::parseUploadedFile($request->file('file'));
+            $parsed = SimpleSpreadsheet::parseUploadedFile($uploadedFile);
         } catch (Throwable $e) {
             return ApiResponse::error('INVALID_SPREADSHEET', $e->getMessage(), 422);
         }
 
         $headerMap = $this->resolveColumnMap($parsed['headers']);
-        if (!isset($headerMap['full_name']) || !isset($headerMap['email'])) {
-            return ApiResponse::error(
-                'TEMPLATE_MISMATCH',
-                'Kolom wajib "Full Name" dan "Email" tidak ditemukan. Gunakan tombol Template Excel agar header sesuai.',
-                422
-            );
+        $requiredKeys = ['full_name', 'email', 'phone', 'position_of_interest', 'education', 'experience', 'hr_notes'];
+        foreach ($requiredKeys as $reqKey) {
+            if (!isset($headerMap[$reqKey])) {
+                return ApiResponse::error(
+                    'TEMPLATE_MISMATCH',
+                    'Header template Excel tidak lengkap. Gunakan Template Excel (.xlsx) resmi dengan seluruh 7 kolom.',
+                    422
+                );
+            }
+        }
+
+        if ($parsed['rows'] === []) {
+            return ApiResponse::error('EMPTY_EXCEL_ROWS', 'File Excel tidak boleh kosong (minimal harus berisi 1 baris data kandidat).', 422);
         }
 
         $tenantId = (int) $this->tenantContext->id();
@@ -477,10 +523,18 @@ class CandidateController extends Controller
             $line = $entry['line'];
             $raw = $entry['data'];
 
-            $fullName = trim((string) ($raw[$headerMap['full_name']] ?? ''));
-            $email = trim((string) ($raw[$headerMap['email']] ?? ''));
-            if ($fullName === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-                $errors[] = ['row' => $line, 'message' => 'Full Name wajib diisi dan Email harus valid.'];
+            $rowValues = [
+                'full_name' => trim((string) ($raw[$headerMap['full_name']] ?? '')),
+                'email' => trim((string) ($raw[$headerMap['email']] ?? '')),
+                'phone' => trim((string) ($raw[$headerMap['phone']] ?? '')),
+                'position_of_interest' => trim((string) ($raw[$headerMap['position_of_interest']] ?? '')),
+                'education' => trim((string) ($raw[$headerMap['education']] ?? '')),
+                'experience' => trim((string) ($raw[$headerMap['experience']] ?? '')),
+                'hr_notes' => trim((string) ($raw[$headerMap['hr_notes']] ?? '')),
+            ];
+
+            if ($rowError = $this->validateCandidatePayload($rowValues)) {
+                $errors[] = ['row' => $line, 'message' => "Baris {$line}: {$rowError}"];
                 continue;
             }
 
@@ -491,8 +545,8 @@ class CandidateController extends Controller
             }
             $nextSeq++;
 
-            $posTitle = $this->pickField($raw, $headerMap, 'position_of_interest');
-            $matchedReq = $posTitle ? $openReqsByTitle->get(strtolower($posTitle)) : null;
+            $posTitle = $rowValues['position_of_interest'];
+            $matchedReq = $openReqsByTitle->get(strtolower($posTitle));
             if ($matchedReq) {
                 $touchedReqIds[$matchedReq->id] = true;
             }
@@ -503,15 +557,15 @@ class CandidateController extends Controller
                 'branch_id' => $matchedReq?->branch_id ?? $defaultBranchId,
                 'requisition_id' => $matchedReq?->id,
                 'candidate_code' => $code,
-                'full_name' => $fullName,
-                'email' => $email,
-                'phone' => $this->pickField($raw, $headerMap, 'phone'),
+                'full_name' => $rowValues['full_name'],
+                'email' => $rowValues['email'],
+                'phone' => $rowValues['phone'],
                 'position_of_interest' => $posTitle,
-                'education' => $this->pickField($raw, $headerMap, 'education') ?? '-',
-                'experience' => $this->pickField($raw, $headerMap, 'experience'),
+                'education' => $rowValues['education'],
+                'experience' => $rowValues['experience'],
                 'source' => null,
                 'cv_filename' => null,
-                'hr_notes' => $this->pickField($raw, $headerMap, 'hr_notes'),
+                'hr_notes' => $rowValues['hr_notes'],
                 'registered_by' => $registrarName,
                 'registered_at' => $now,
                 'status' => 'Register',
@@ -520,8 +574,13 @@ class CandidateController extends Controller
             ];
         }
 
-        if ($toInsert === [] && $errors !== []) {
-            return ApiResponse::error('IMPORT_NO_VALID_ROWS', $errors[0]['message'], 422, ['rows' => array_column($errors, 'message')]);
+        if ($errors !== []) {
+            return ApiResponse::error(
+                'IMPORT_REJECTED',
+                $errors[0]['message'],
+                422,
+                ['rows' => array_column($errors, 'message')]
+            );
         }
 
         if ($toInsert !== []) {
@@ -904,5 +963,69 @@ class CandidateController extends Controller
         return $registrar
             ? $this->resolveScopedBranchAndDepartment($registrar, $tenantId)
             : ['branch_id' => null, 'department_id' => null];
+    }
+
+    /** Validates PDF magic bytes and rejects empty or disguised HTML/script payloads. */
+    private function validatePdfBinary(string $rawBytes): ?string
+    {
+        if (trim($rawBytes) === '') {
+            return 'File CV PDF tidak boleh kosong.';
+        }
+        if (!str_starts_with(ltrim($rawBytes), '%PDF-')) {
+            return 'File CV harus berupa dokumen PDF asli yang valid.';
+        }
+        if (preg_match('/(<!doctype\s+html|<html\b|<script\b|<iframe\b|<\?php|javascript:)/i', $rawBytes)) {
+            return 'File PDF ditolak karena mengandung kode HTML/script yang tidak aman.';
+        }
+
+        return null;
+    }
+
+    /** Blocks empty required candidate fields, invalid formats, HTML/XSS, formulas, and phishing URLs. */
+    private function validateCandidatePayload(array $fields): ?string
+    {
+        $requiredLabels = [
+            'full_name' => 'Full Name',
+            'email' => 'Email',
+            'phone' => 'Phone',
+            'position_of_interest' => 'Position of Interest',
+            'education' => 'Education',
+            'experience' => 'Experience',
+            'hr_notes' => 'HR Notes',
+        ];
+
+        foreach ($requiredLabels as $key => $label) {
+            if (trim((string) ($fields[$key] ?? '')) === '') {
+                return "{$label} wajib diisi dan tidak boleh kosong.";
+            }
+        }
+
+        $email = trim((string) $fields['email']);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return 'Format Email kandidat tidak valid.';
+        }
+
+        $phone = trim((string) $fields['phone']);
+        if (!preg_match('/^\+?[0-9][0-9\s().-]{6,24}$/', $phone)) {
+            return 'Format Phone harus berisi nomor telepon yang valid (7-25 karakter angka).';
+        }
+
+        foreach ($fields as $key => $value) {
+            if ($value !== null && $this->containsUnsafeOrPhishingContent((string) $value)) {
+                return "Kolom {$key} ditolak karena mengandung HTML, script, formula, atau tautan phishing.";
+            }
+        }
+
+        return null;
+    }
+
+    private function containsUnsafeOrPhishingContent(string $value): bool
+    {
+        $trimmed = trim($value);
+        if ($trimmed === '') {
+            return false;
+        }
+
+        return (bool) preg_match('/(<\s*\/?\s*[a-zA-Z!\/?][^>]*>|<\?php|\?>|javascript:|vbscript:|data\s*:\s*text\/html|on(?:error|load|click|mouseover|focus|submit|input)\s*=|https?:\/\/|ftp:\/\/|\bwww\.[a-z0-9-]+\.|^[=@]|^[+-]\s*[a-zA-Z_])/i', $trimmed);
     }
 }
