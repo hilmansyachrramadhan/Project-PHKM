@@ -1052,5 +1052,20 @@ class RbacAndPayrollSecurityTest extends TestCase
             'stage' => 'fulfilled',
             'candidates_count' => 1,
         ]);
+
+        // Latest hired employee appears first in Direktori Karyawan & Penjadwalan Shift, with case-insensitive search
+        $this->getJson('/api/v1/employees?per_page=5')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.id', $empId);
+        $this->getJson('/api/v1/employees?search=raka')
+            ->assertStatus(200)
+            ->assertJsonPath('data.0.id', $empId);
+
+        $this->getJson('/api/v1/schedules?per_page=5')
+            ->assertStatus(200)
+            ->assertJsonPath('data.employees.0.id', $empId);
+        $this->getJson('/api/v1/schedules?search=raka')
+            ->assertStatus(200)
+            ->assertJsonPath('data.employees.0.id', $empId);
     }
 }

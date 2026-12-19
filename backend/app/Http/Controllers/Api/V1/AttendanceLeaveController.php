@@ -234,15 +234,16 @@ class AttendanceLeaveController extends Controller
         if ($request->filled('work_pattern')) {
             $empQuery->where('work_pattern', $request->input('work_pattern'));
         }
-        if ($request->filled('search')) {
-            $term = '%'.$request->input('search').'%';
+        if ($search = trim((string) $request->input('search', ''))) {
+            $term = '%'.strtolower($search).'%';
             $empQuery->where(function ($q) use ($term) {
-                $q->where('full_name', 'like', $term)->orWhere('employee_number', 'like', $term);
+                $q->whereRaw('LOWER(full_name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(employee_number) LIKE ?', [$term]);
             });
         }
 
         $perPage = min((int) $request->input('per_page', 15), 50);
-        $paginator = $empQuery->orderBy('id')->paginate($perPage);
+        $paginator = $empQuery->orderByDesc('id')->paginate($perPage);
         $employees = collect($paginator->items());
         $empIds = $employees->pluck('id')->all();
 

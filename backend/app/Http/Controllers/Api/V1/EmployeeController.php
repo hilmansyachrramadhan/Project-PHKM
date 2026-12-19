@@ -54,17 +54,17 @@ class EmployeeController extends Controller
         if ($request->filled('work_pattern')) {
             $query->where('work_pattern', $request->input('work_pattern'));
         }
-        if ($request->filled('search')) {
-            $term = '%'.$request->input('search').'%';
+        if ($search = trim((string) $request->input('search', ''))) {
+            $term = '%'.strtolower($search).'%';
             $query->where(function ($q) use ($term) {
-                $q->where('full_name', 'like', $term)
-                    ->orWhere('employee_number', 'like', $term)
-                    ->orWhere('email', 'like', $term);
+                $q->whereRaw('LOWER(full_name) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(employee_number) LIKE ?', [$term])
+                    ->orWhereRaw('LOWER(email) LIKE ?', [$term]);
             });
         }
 
         $perPage = min((int) $request->input('per_page', 20), 100);
-        $paginator = $query->orderBy('id')->paginate($perPage);
+        $paginator = $query->orderByDesc('id')->paginate($perPage);
 
         $canSeeSalary = $this->canViewCompensation($user, $tenantId);
         $items = collect($paginator->items())->map(fn (Employee $emp) => $this->serializeEmployee($emp, $canSeeSalary));
