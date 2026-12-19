@@ -930,4 +930,37 @@ class RbacAndPayrollSecurityTest extends TestCase
         $this->assertStringContainsString('Budi Santoso Updated', $csvBody);
         $this->assertStringContainsString('Siti Aminah', $csvBody);
     }
+
+    public function test_import_wizard_excel_template_stage_and_commit(): void
+    {
+        $admin = User::where('email', 'superadmin@nusantara.co.id')->firstOrFail();
+        Sanctum::actingAs($admin);
+
+        $tpl = $this->get('/api/v1/imports/template')->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml', (string) $tpl->headers->get('Content-Type'));
+
+        $branch = \App\Models\Branch::where('tenant_id', 1)->firstOrFail();
+        $dept = \App\Models\Department::where('tenant_id', 1)->firstOrFail();
+
+        $xlsxBinary = SimpleSpreadsheet::buildXlsxBinary(
+            ['Employee Number', 'Full Name', 'Email', 'Branch Code', 'Department Code'],
+            [['EMP-XLSX-901', 'Bintang Pratama', 'bintang.pratama@nusantara.co.id', $branch->code, $dept->code]]
+        );
+        $tmp = tempnam(sys_get_temp_dir(), 'test_wiz_').'.xlsx';
+        file_put_contents($tmp, $xlsxBinary);
+        $file = new UploadedFile($tmp, 'karyawan.xlsx', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', null, true);
+
+        $staged = $this->post('/api/v1/imports/stage', ['file' => $file])
+            ->assertStatus(201)
+            ->assertJsonPath('data.valid_rows', 1)
+            ->assertJsonPath('data.error_rows', 0);
+        @unlink($tmp);
+
+        $batchId = $staged->json('data.id');
+        $this->postJson("/api/v1/imports/{$batchId}/commit")
+            ->assertStatus(200)
+            ->assertJsonPath('meta.inserted_rows', 1);
+
+        $this->assertDatabaseHas('employees', ['employee_number' => 'EMP-XLSX-901']);
+    }
 }

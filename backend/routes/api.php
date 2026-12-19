@@ -99,6 +99,7 @@ Route::prefix('v1')->group(function () {
         Route::get('/integrations', [IntelligenceController::class, 'integrations'])->middleware('permission:admin.system.manage');
         Route::post('/integrations/sync', [IntelligenceController::class, 'syncIntegrations'])->middleware('permission:admin.system.manage');
         Route::get('/imports', [IntelligenceController::class, 'importBatches'])->middleware('permission:admin.system.manage');
+        Route::get('/imports/template', [IntelligenceController::class, 'importTemplate'])->middleware('permission:admin.system.manage');
         Route::post('/imports/stage', [IntelligenceController::class, 'stageImport'])->middleware('permission:admin.system.manage');
         Route::post('/imports/{id}/commit', [IntelligenceController::class, 'commitImport'])->middleware('permission:admin.system.manage');
         Route::post('/ai/ask', [IntelligenceController::class, 'aiAsk'])->middleware('permission:analytics.dashboard.view');

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 
 export function PageHeader({
   title,
@@ -257,6 +257,151 @@ export function IconButton({
         {label}
       </span>
     </button>
+  );
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+}
+
+/** Shared dashed dropzone (max 1 file, max 5 MB) with Replace, Delete, and optional Preview buttons. */
+export function FileDropzone({
+  accept,
+  file,
+  existingFilename,
+  onSelect,
+  onDelete,
+  onPreview,
+  onError,
+  promptText = 'Klik di tengah kotak ini untuk memilih file',
+  hintText = 'Maksimal 1 file (5 MB)',
+  maxBytes = 5 * 1024 * 1024,
+  disabled = false,
+}: {
+  accept: string;
+  file: File | null;
+  existingFilename?: string | null;
+  onSelect: (file: File) => void;
+  onDelete: () => void;
+  onPreview?: () => void;
+  onError: (msg: string) => void;
+  promptText?: string;
+  hintText?: string;
+  maxBytes?: number;
+  disabled?: boolean;
+}) {
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const allowedExts = accept
+    .split(',')
+    .map((s) => s.trim().replace(/^\./, '').toLowerCase())
+    .filter(Boolean);
+
+  const handleFiles = (list: FileList | null) => {
+    if (!list || list.length === 0) return;
+    if (list.length > 1) {
+      onError('Maksimal hanya 1 file yang dapat diunggah.');
+      return;
+    }
+    const picked = list[0];
+    const ext = picked.name.split('.').pop()?.toLowerCase() || '';
+    if (allowedExts.length > 0 && !allowedExts.includes(ext)) {
+      onError(`Format file harus ${allowedExts.map((x) => x.toUpperCase()).join(', ')}.`);
+      return;
+    }
+    if (picked.size <= 0) {
+      onError('File tidak boleh kosong (0 byte).');
+      return;
+    }
+    if (picked.size > maxBytes) {
+      onError(`Ukuran file "${picked.name}" (${formatBytes(picked.size)}) melebihi batas maksimal 5 MB.`);
+      return;
+    }
+    onSelect(picked);
+  };
+
+  const hasFile = Boolean(file || existingFilename);
+
+  return (
+    <div>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={accept}
+        className="hidden"
+        disabled={disabled}
+        onChange={(e) => {
+          handleFiles(e.target.files);
+          e.target.value = '';
+        }}
+      />
+      {!hasFile ? (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => !disabled && inputRef.current?.click()}
+          onKeyDown={(e) => {
+            if ((e.key === 'Enter' || e.key === ' ') && !disabled) {
+              e.preventDefault();
+              inputRef.current?.click();
+            }
+          }}
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (!disabled) handleFiles(e.dataTransfer.files);
+          }}
+          className="w-full border-2 border-dashed border-light-outline-variant rounded-lg px-4 py-6 text-center cursor-pointer hover:border-light-primary hover:bg-light-surface-container-low/60 transition-colors"
+        >
+          <div className="flex flex-col items-center justify-center gap-1.5">
+            <span className="material-symbols-outlined text-[28px] text-light-secondary">cloud_upload</span>
+            <div className="text-xs font-semibold text-light-on-surface">{promptText}</div>
+            <div className="text-[11px] text-light-on-surface-variant">{hintText}</div>
+          </div>
+        </div>
+      ) : (
+        <div className="w-full border-2 border-dashed border-light-secondary/60 rounded-lg p-3.5 bg-light-surface-container-low/40 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <div className="text-xs font-semibold text-light-on-surface truncate">
+                {file ? file.name : existingFilename}
+              </div>
+              <div className="text-[11px] text-light-on-surface-variant">
+                {file ? `${formatBytes(file.size)} · Siap diunggah` : 'Tersimpan di database'}
+              </div>
+            </div>
+            <span className="material-symbols-outlined text-[20px] text-light-success shrink-0">description</span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {onPreview && (
+              <button
+                type="button"
+                onClick={onPreview}
+                className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+              >
+                Preview
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={() => inputRef.current?.click()}
+              className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low"
+            >
+              Replace
+            </button>
+            <button
+              type="button"
+              disabled={disabled}
+              onClick={onDelete}
+              className="px-2.5 py-1 rounded border border-light-error/40 text-light-error bg-white text-xs font-semibold hover:bg-light-error-container"
+            >
+              Delete
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

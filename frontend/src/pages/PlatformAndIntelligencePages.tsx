@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { KpiCard, LoadingOverlay, LoadingPanel, LoadingSpinner, PageHeader, StatusBadge } from '../components/UiPrimitives';
+import { FileDropzone, KpiCard, LoadingOverlay, LoadingPanel, LoadingSpinner, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
-import { apiRequest } from '../lib/api';
+import { apiRequest, downloadAuthenticatedFile } from '../lib/api';
 
 interface AiTabMeta {
   key: string;
@@ -529,12 +529,46 @@ export function IntegrationsPage() {
 }
 
 export function ImportWizardPage() {
-  const { scopeKey } = useAuth();
+  const { scopeKey, activeTenant } = useAuth();
   const { showToast } = useToast();
   const [batches, setBatches] = useState<any[]>([]);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [excelFile, setExcelFile] = useState<File | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const load = () => apiRequest<any[]>('/imports').then((r) => setBatches(r.data));
   useEffect(() => { load(); }, [scopeKey]);
+
+  const handleDownloadTemplate = async () => {
+    try {
+      await downloadAuthenticatedFile('/imports/template', 'template-impor-karyawan.xlsx');
+      showToast('Template Excel karyawan (.xlsx) berhasil diunduh.', 'info');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal mengunduh template.', 'error');
+    }
+  };
+
+  const handleUploadSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!excelFile) {
+      showToast('Pilih file Excel (.xlsx) atau CSV terlebih dahulu.', 'error');
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const body = new FormData();
+      body.append('file', excelFile);
+      const res = await apiRequest<any>('/imports/stage', { method: 'POST', body });
+      setUploadOpen(false);
+      setExcelFile(null);
+      showToast(`Batch "${res.data.source_name}" tervalidasi (${res.data.valid_rows}/${res.data.total_rows} valid).`, 'success');
+      await load();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Gagal mengunggah file Excel.', 'error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const stageSample = async () => {
     try {
@@ -570,9 +604,27 @@ export function ImportWizardPage() {
         title="Wizard Impor & Kualitas Data"
         subtitle="Pipeline staging, deteksi duplikat, pratinjau validasi, dan commit transaksional."
         actions={
-          <button type="button" onClick={stageSample} className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold">
-            + Uji Staging Batch Baru
-          </button>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="px-3 py-2 rounded-lg border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low inline-flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[16px]">description</span>
+              Template Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => { setExcelFile(null); setUploadOpen(true); }}
+              className="px-3 py-2 rounded-lg bg-light-primary text-white text-xs font-semibold inline-flex items-center gap-1.5"
+            >
+              <span className="material-symbols-outlined text-[16px]">upload_file</span>
+              Import Excel
+            </button>
+            <button type="button" onClick={stageSample} className="px-3 py-2 rounded-lg border border-light-secondary text-light-secondary bg-white text-xs font-semibold">
+              + Uji Staging Batch Baru
+            </button>
+          </div>
         }
       />
 
@@ -596,6 +648,53 @@ export function ImportWizardPage() {
           </div>
         ))}
       </div>
+
+      <SlideDrawer
+        open={uploadOpen}
+        title="Import Excel Karyawan (Staging)"
+        subtitle={activeTenant ? `Target PT: ${activeTenant.name}` : 'Wizard Impor'}
+        onClose={() => setUploadOpen(false)}
+      >
+        <form onSubmit={handleUploadSubmit} className="space-y-4 text-sm">
+          <div className="p-3 rounded-lg bg-light-surface-container-low border border-light-outline-variant text-xs space-y-2">
+            <div className="font-semibold text-light-on-surface">Gunakan Template Resmi agar Kolom 100% Sesuai:</div>
+            <p className="text-light-on-surface-variant">
+              Urutan kolom: Employee Number, Full Name, Email, Branch Code, Department Code.
+            </p>
+            <button
+              type="button"
+              onClick={handleDownloadTemplate}
+              className="px-3 py-1.5 rounded bg-white border border-light-outline-variant font-semibold inline-flex items-center gap-1.5 hover:bg-light-surface-container"
+            >
+              <span className="material-symbols-outlined text-[15px]">description</span>
+              Download Template (.xlsx)
+            </button>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold mb-1.5">File Excel (.xlsx) atau CSV (.csv) · Maks. 1 File, 5 MB</label>
+            <FileDropzone
+              accept=".xlsx,.csv"
+              file={excelFile}
+              onSelect={(picked) => setExcelFile(picked)}
+              onDelete={() => setExcelFile(null)}
+              onError={(msg) => showToast(msg, 'error')}
+              promptText="Klik di tengah kotak ini untuk upload file Excel / CSV"
+              hintText="Format XLSX atau CSV · Maksimal 1 file (5 MB)"
+              disabled={submitting}
+            />
+          </div>
+
+          <div className="pt-2 flex justify-end gap-2">
+            <button type="button" onClick={() => setUploadOpen(false)} className="px-4 py-2 rounded border border-light-outline-variant text-xs font-semibold">
+              Batal
+            </button>
+            <button type="submit" disabled={submitting} className="px-4 py-2 rounded bg-light-primary text-white text-xs font-semibold disabled:opacity-50">
+              {submitting ? 'Memvalidasi...' : 'Upload & Validasi Staging'}
+            </button>
+          </div>
+        </form>
+      </SlideDrawer>
     </div>
   );
 }

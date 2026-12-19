@@ -15,8 +15,10 @@ use App\Services\DataScopeService;
 use App\Services\RbacService;
 use App\Services\TenantContext;
 use App\Support\ApiResponse;
+use App\Support\SimpleSpreadsheet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class IntelligenceController extends Controller
 {
@@ -625,18 +627,91 @@ class IntelligenceController extends Controller
         );
     }
 
+    public function importTemplate()
+    {
+        $binary = SimpleSpreadsheet::buildXlsxBinary(
+            ['Employee Number', 'Full Name', 'Email', 'Branch Code', 'Department Code'],
+            [],
+            'Template Karyawan'
+        );
+
+        return response($binary, 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="template-impor-karyawan.xlsx"',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
     public function stageImport(Request $request)
     {
         $tenantId = $this->tenantContext->id();
-        $data = $request->validate([
-            'source_name' => ['required', 'string', 'max:150'],
-            'rows' => ['required', 'array', 'min:1'],
-            'rows.*.employee_number' => ['required', 'string'],
-            'rows.*.full_name' => ['required', 'string'],
-            'rows.*.email' => ['required', 'email'],
-            'rows.*.branch_code' => ['required', 'string'],
-            'rows.*.department_code' => ['required', 'string'],
-        ]);
+
+        if ($request->hasFile('file')) {
+            $request->validate([
+                'file' => ['required', 'file', 'mimes:xlsx,csv,txt', 'max:5120'],
+            ]);
+            try {
+                $parsed = SimpleSpreadsheet::parseUploadedFile($request->file('file'));
+            } catch (Throwable $e) {
+                return ApiResponse::error('INVALID_SPREADSHEET', $e->getMessage(), 422);
+            }
+
+            $aliases = [
+                'employee_number' => ['employee number', 'employee_number', 'nip', 'nik'],
+                'full_name' => ['full name', 'full_name', 'nama lengkap', 'nama'],
+                'email' => ['email'],
+                'branch_code' => ['branch code', 'branch_code', 'kode cabang'],
+                'department_code' => ['department code', 'department_code', 'kode departemen'],
+            ];
+            $colMap = [];
+            foreach ($parsed['headers'] as $rawHeader) {
+                $norm = strtolower(trim(preg_replace('/\s+/', ' ', $rawHeader)));
+                foreach ($aliases as $key => $cands) {
+                    if (in_array($norm, $cands, true) && !isset($colMap[$key])) {
+                        $colMap[$key] = $rawHeader;
+                    }
+                }
+            }
+
+            if (count($colMap) < 5) {
+                return ApiResponse::error(
+                    'TEMPLATE_MISMATCH',
+                    'Header template tidak sesuai. Gunakan tombol Template Excel (Employee Number, Full Name, Email, Branch Code, Department Code).',
+                    422
+                );
+            }
+
+            $rows = [];
+            foreach ($parsed['rows'] as $entry) {
+                $raw = $entry['data'];
+                $rows[] = [
+                    'employee_number' => trim((string) ($raw[$colMap['employee_number']] ?? '')),
+                    'full_name' => trim((string) ($raw[$colMap['full_name']] ?? '')),
+                    'email' => trim((string) ($raw[$colMap['email']] ?? '')),
+                    'branch_code' => trim((string) ($raw[$colMap['branch_code']] ?? '')),
+                    'department_code' => trim((string) ($raw[$colMap['department_code']] ?? '')),
+                ];
+            }
+
+            if ($rows === []) {
+                return ApiResponse::error('EMPTY_IMPORT_FILE', 'File Excel/CSV tidak berisi baris data.', 422);
+            }
+
+            $data = [
+                'source_name' => mb_substr($request->file('file')->getClientOriginalName(), 0, 150),
+                'rows' => $rows,
+            ];
+        } else {
+            $data = $request->validate([
+                'source_name' => ['required', 'string', 'max:150'],
+                'rows' => ['required', 'array', 'min:1'],
+                'rows.*.employee_number' => ['required', 'string'],
+                'rows.*.full_name' => ['required', 'string'],
+                'rows.*.email' => ['required', 'email'],
+                'rows.*.branch_code' => ['required', 'string'],
+                'rows.*.department_code' => ['required', 'string'],
+            ]);
+        }
 
         $existingNumbers = Employee::where('tenant_id', $tenantId)->pluck('employee_number')->all();
         $valid = 0;

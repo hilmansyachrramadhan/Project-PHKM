@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { IconButton, KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
+import { useEffect, useState, type FormEvent } from 'react';
+import { FileDropzone, IconButton, KpiCard, PageHeader, SlideDrawer, StatusBadge } from '../components/UiPrimitives';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { apiRequest, downloadAuthenticatedFile, fetchAuthenticatedBlob, formatIdr } from '../lib/api';
@@ -202,7 +202,6 @@ interface CandidateItem {
   status: string;
 }
 
-const MAX_CV_BYTES = 5 * 1024 * 1024;
 const DIRECT_CV_LIMIT = 3 * 1024 * 1024;
 const CHUNK_RAW_BYTES = 2_400_000; // Multiple of 3 bytes so base64 chunks concatenate cleanly under Vercel 4.5 MB limit.
 
@@ -227,25 +226,6 @@ function getNextStage(status: string): string | null {
   if (cur === 'HR Interview') return 'Technical Test';
   if (cur === 'Technical Test') return 'User Interview';
   if (cur === 'User Interview') return 'Approval';
-  return null;
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-}
-
-function validateCvFile(file: File): string | null {
-  const ext = file.name.split('.').pop()?.toLowerCase() || '';
-  if (!['pdf', 'doc', 'docx'].includes(ext)) {
-    return 'Format CV harus PDF, DOC, atau DOCX.';
-  }
-  if (file.size <= 0) {
-    return 'File CV tidak boleh kosong (0 byte).';
-  }
-  if (file.size > MAX_CV_BYTES) {
-    return `Ukuran file "${file.name}" (${formatFileSize(file.size)}) melebihi batas maksimal 5 MB.`;
-  }
   return null;
 }
 
@@ -358,8 +338,6 @@ export function RecruitmentPage() {
     error: null,
   });
 
-  const formCvInputRef = useRef<HTMLInputElement | null>(null);
-
   useEffect(() => {
     setPage(1);
   }, [scopeKey]);
@@ -458,16 +436,6 @@ export function RecruitmentPage() {
         error: err instanceof Error ? err.message : 'Gagal memuat pratinjau CV.',
       }));
     }
-  };
-
-  const handleSelectFormCv = (file: File | null) => {
-    if (!file) return;
-    const err = validateCvFile(file);
-    if (err) {
-      showToast(err, 'error');
-      return;
-    }
-    setCvFile(file);
   };
 
   const openCreateDrawer = () => {
@@ -1031,92 +999,27 @@ export function RecruitmentPage() {
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">CV Dokumen (PDF/DOC/DOCX · Maks. 1 File, 5 MB)</label>
-            <input
-              ref={formCvInputRef}
-              type="file"
+            <FileDropzone
               accept=".pdf,.doc,.docx"
-              className="hidden"
-              onChange={(e) => {
-                handleSelectFormCv(e.target.files?.[0] || null);
-                e.target.value = '';
+              file={cvFile}
+              existingFilename={editingCandidate?.has_cv_file ? (editingCandidate.cv_filename || 'cv-kandidat.pdf') : null}
+              onSelect={(picked) => setCvFile(picked)}
+              onPreview={() => {
+                if (cvFile) openLocalFilePreview(cvFile);
+                else if (editingCandidate) openCandidateCvPreview(editingCandidate);
               }}
+              onDelete={() => {
+                if (cvFile) {
+                  setCvFile(null);
+                } else if (editingCandidate) {
+                  handleDeleteCandidateCv(editingCandidate.id);
+                }
+              }}
+              onError={(msg) => showToast(msg, 'error')}
+              promptText="Klik di tengah kotak ini untuk upload CV"
+              hintText="Format PDF, DOC, atau DOCX · Maksimal 1 file (5 MB)"
+              disabled={submitting}
             />
-            {!cvFile && !(editingCandidate?.has_cv_file) ? (
-              <div
-                role="button"
-                tabIndex={0}
-                onClick={() => formCvInputRef.current?.click()}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    formCvInputRef.current?.click();
-                  }
-                }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  handleSelectFormCv(e.dataTransfer.files?.[0] || null);
-                }}
-                className="w-full border-2 border-dashed border-light-outline-variant rounded-lg px-4 py-6 text-center cursor-pointer hover:border-light-primary hover:bg-light-surface-container-low/60 transition-colors"
-              >
-                <div className="flex flex-col items-center justify-center gap-1.5">
-                  <span className="material-symbols-outlined text-[28px] text-light-secondary">cloud_upload</span>
-                  <div className="text-xs font-semibold text-light-on-surface">
-                    Klik di tengah kotak ini untuk upload CV
-                  </div>
-                  <div className="text-[11px] text-light-on-surface-variant">
-                    Format PDF, DOC, atau DOCX · Maksimal 1 file (5 MB)
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="w-full border-2 border-dashed border-light-secondary/60 rounded-lg p-3.5 bg-light-surface-container-low/40 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="text-xs font-semibold text-light-on-surface truncate">
-                      {cvFile ? cvFile.name : editingCandidate?.cv_filename}
-                    </div>
-                    <div className="text-[11px] text-light-on-surface-variant">
-                      {cvFile ? `${formatFileSize(cvFile.size)} · Siap diunggah` : 'Tersimpan di database'}
-                    </div>
-                  </div>
-                  <span className="material-symbols-outlined text-[20px] text-light-success shrink-0">description</span>
-                </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (cvFile) openLocalFilePreview(cvFile);
-                      else if (editingCandidate) openCandidateCvPreview(editingCandidate);
-                    }}
-                    className="px-2.5 py-1 rounded border border-light-secondary text-light-secondary bg-white text-xs font-semibold hover:bg-light-surface-container-low"
-                  >
-                    Preview
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => formCvInputRef.current?.click()}
-                    className="px-2.5 py-1 rounded border border-light-outline-variant bg-white text-xs font-semibold hover:bg-light-surface-container-low"
-                  >
-                    Replace
-                  </button>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    onClick={() => {
-                      if (cvFile) {
-                        setCvFile(null);
-                      } else if (editingCandidate) {
-                        handleDeleteCandidateCv(editingCandidate.id);
-                      }
-                    }}
-                    className="px-2.5 py-1 rounded border border-light-error/40 text-light-error bg-white text-xs font-semibold hover:bg-light-error-container"
-                  >
-                    Delete
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
           <div>
             <label className="block text-xs font-semibold mb-1">HR Notes</label>
@@ -1183,13 +1086,16 @@ export function RecruitmentPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold mb-1.5">Pilih File Excel (.xlsx) atau CSV (.csv)</label>
-            <input
-              type="file"
+            <label className="block text-xs font-semibold mb-1.5">File Excel (.xlsx) atau CSV (.csv) · Maks. 1 File, 5 MB</label>
+            <FileDropzone
               accept=".xlsx,.csv"
-              required
-              onChange={(e) => setExcelFile(e.target.files?.[0] || null)}
-              className="w-full text-xs"
+              file={excelFile}
+              onSelect={(picked) => setExcelFile(picked)}
+              onDelete={() => setExcelFile(null)}
+              onError={(msg) => showToast(msg, 'error')}
+              promptText="Klik di tengah kotak ini untuk upload file Excel / CSV"
+              hintText="Format XLSX atau CSV · Maksimal 1 file (5 MB)"
+              disabled={submitting}
             />
           </div>
 
